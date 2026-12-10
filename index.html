@@ -4270,9 +4270,9 @@ setInterval(async () => {
       }
     }
 
-    function showWarehouseStockDetails() { fetchKpiDetails("QA (Quality Assurance)", "<i class='fa-solid fa-box'></i>", "QA (Quality Assurance)"); }
-    function showMainWarehouseStockDetails() { fetchKpiDetails("Main Warehouse", "<i class='fa-solid fa-warehouse'></i>", "Main Warehouse"); }
-    function showPackingStockDetails() { fetchKpiDetails("Packing Area", "<i class='fa-solid fa-box-open'></i>", "Packing Area"); }
+    function showWarehouseStockDetails() { fetchKpiDetails("QA (Ground Floor)", "<i class='fa-solid fa-box'></i>", "QA (Quality Assurance)"); }
+    function showMainWarehouseStockDetails() { fetchKpiDetails("Main Warehouse (2nd Floor)", "<i class='fa-solid fa-warehouse'></i>", "Main Warehouse"); }
+    function showPackingStockDetails() { fetchKpiDetails("Packing Area (1st Floor)", "<i class='fa-solid fa-box-open'></i>", "Packing Area"); }
     function showExpiredStockDetails() { fetchKpiDetails("Near-Expiry Stock", "<i class='fa-solid fa-clock-rotate-left'></i>", "Near-Expiry"); }
 		
 	function showDispatchStockDetails() {
@@ -5073,7 +5073,7 @@ function formatShortDate(rawStr) {
         } else {
           let opts = '<option value="">-- Select Warehouse --</option>';
           warehouses.forEach(wh => {
-            let displayText = wh === "All View" ? "All View (For Management Use Only)" : wh;
+            let displayText = wh === "All View" ? "All View (For Management Use Only)" : getWhDisplayName(wh);
             opts += `<option value="${escapeHtml(wh)}">${escapeHtml(displayText)}</option>`;
           });
           whSelect.innerHTML = opts;
@@ -5352,7 +5352,7 @@ function getSupplierMasterOptionsHtml() {
               <div class="corp-meta-item">
                 <i class="fa-solid fa-warehouse"></i>
                 <span class="corp-meta-label">Warehouse:</span>
-                <span class="corp-meta-val">${escapeHtml(sessionStorage.getItem("warehouse"))}</span>
+                <span class="corp-meta-val">${escapeHtml(getWhDisplayName(sessionStorage.getItem("warehouse")))}</span>
               </div>
               <div class="corp-divider"></div>
               <div class="corp-meta-item">
@@ -5376,9 +5376,9 @@ function getSupplierMasterOptionsHtml() {
 
           <div class="metrics-grid">
             ${buildKpiCard("BILLS RECEIVED TODAY", "todayBillsVal", "", qaActive, "showTodayBillsDetails()")}
-            ${buildKpiCard("QA (QUALITY ASSURANCE)", "qaStockVal", "", qaActive, "showWarehouseStockDetails()")}
-            ${buildKpiCard("MAIN WAREHOUSE", "mainWarehouseStockVal", "main-wh-card", mainActive, "showMainWarehouseStockDetails()")}
-            ${buildKpiCard("PACKING AREA", "packingStockVal", "warning-card", packActive, "showPackingStockDetails()")}
+            ${buildKpiCard("QA (GROUND FLOOR)", "qaStockVal", "", qaActive, "showWarehouseStockDetails()")}
+	    ${buildKpiCard("MAIN WAREHOUSE (2ND FLOOR)", "mainWarehouseStockVal", "main-wh-card", mainActive, "showMainWarehouseStockDetails()")}
+	    ${buildKpiCard("PACKING AREA (1ST FLOOR)", "packingStockVal", "warning-card", packActive, "showPackingStockDetails()")}
             ${buildKpiCard("NEAR-EXPIRY", "expiredStockVal", "danger-card", expActive, "showExpiredStockDetails()")}
             ${buildKpiCard("DISPATCHED QTY", "dispatchStockVal", "info-card", dispActive, "showDispatchStockDetails()")}
             ${buildKpiCard("DAMAGED", "damageStockVal", "danger-card", dmgActive, "showDamageStockDetails()")}
@@ -6820,14 +6820,14 @@ async function savePurchaseModalData() {
           </div>
         `;
         warehouseToOptions = `
-          <option value="Main Warehouse" selected>Main Warehouse</option>
-          <option value="Packing Area">Packing Area</option>
+          <option value="Main Warehouse" selected>Main Warehouse (2nd Floor)</option>
+          <option value="Packing Area">Packing Area (1st Floor)</option>
           <option value="Damaged">Damaged</option>
           <option value="Expired">Expired Inventory</option>
         `;
       } else if (currentWarehouse === 'Main Warehouse') {
         warehouseToOptions = `
-          <option value="Packing Area" selected>Packing Area</option>
+          <option value="Packing Area" selected>Packing Area (1st Floor)</option>
           <option value="Damaged">Damaged</option>
           <option value="Near-Expiry">Near-Expiry</option>
           <option value="Expired">Expired Inventory</option>
@@ -6840,23 +6840,23 @@ async function savePurchaseModalData() {
         `;
       } else if (currentWarehouse === 'Near-Expiry') {
         warehouseToOptions = `
-          <option value="Packing Area" selected>Packing Area</option>
+          <option value="Packing Area" selected>Packing Area (1st Floor)</option>
           <option value="Expired">Expired Inventory</option>
         `;
       } else if (currentWarehouse === 'Damaged') {
         warehouseToOptions = `
-          <option value="Packing Area" selected>Packing Area</option>
+          <option value="Packing Area" selected>Packing Area (1st Floor)</option>
           <option value="Near-Expiry">Near-Expiry</option>
           <option value="Expired">Expired Inventory</option>
           <option value="Other Location">Other Location</option>
         `;
       } else {
         warehouseToOptions = `
-          <option value="Main Warehouse" ${currentWarehouse === 'Main Warehouse' ? '' : 'selected'}>Main Warehouse</option>
-          <option value="Packing Area" ${currentWarehouse === 'Packing Area' ? '' : 'selected'}>Packing Area</option>
+          <option value="Main Warehouse" ${currentWarehouse === 'Main Warehouse' ? '' : 'selected'}>Main Warehouse (2nd Floor)</option>
+          <option value="Packing Area" ${currentWarehouse === 'Packing Area' ? '' : 'selected'}>Packing Area (1st Floor)</option>
           <option value="Damaged" ${currentWarehouse === 'Damaged' ? '' : 'selected'}>Damaged</option>
           <option value="Near-Expiry" ${currentWarehouse === 'Near-Expiry' ? '' : 'selected'}>Near-Expiry</option>
-          <option value="QA (Quality Assurance)" ${currentWarehouse === 'QA (Quality Assurance)' ? '' : 'selected'}>QA (Quality Assurance)</option>
+          <option value="QA (Quality Assurance)" ${currentWarehouse === 'QA (Quality Assurance)' ? '' : 'selected'}>QA (Ground Floor)</option>
           <option value="Expired">Expired Inventory</option>
           <option value="Other Location">Other Location</option>
         `;
@@ -6912,7 +6912,8 @@ async function savePurchaseModalData() {
                 <div class="transfer-route-grid">
                   <div class="field-group">
                     <label style="color: #3730a3; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.03em;">Warehouse From (Logged In)</label>
-                    <input type="text" id="t_from" value="${escapeHtml(currentWarehouse)}" readonly style="background:#e0e7ff; color:#1e1b4b; font-weight:700; border-color:#a5b4fc; cursor:not-allowed;">
+                    <input type="text" value="${escapeHtml(getWhDisplayName(currentWarehouse))}" readonly style="background:#e0e7ff; color:#1e1b4b; font-weight:700; border-color:#a5b4fc; cursor:not-allowed;">
+		    <input type="hidden" id="t_from" value="${escapeHtml(currentWarehouse)}">
                   </div>
 
                   <div class="transfer-arrow-badge" title="Transfer Direction">
@@ -7103,12 +7104,12 @@ async function savePurchaseModalData() {
                 <div style="grid-column: span 2; background:#eef2ff; padding:12px; border-radius:8px; border:1px solid #c7d2fe; display:flex; align-items:center; justify-content:space-between; gap:10px;">
                   <div>
                     <span style="color:#4f46e5; font-size:0.72rem; text-transform:uppercase; font-weight:700;">From</span>
-                    <div style="font-weight:700; color:#1e1b4b; font-size:0.9rem;">${escapeHtml(fromWh)}</div>
+                    <div style="font-weight:700; color:#1e1b4b; font-size:0.9rem;">${escapeHtml(getWhDisplayName(fromWh))}</div>
                   </div>
                   <i class="fa-solid fa-arrow-right" style="color:#4f46e5; font-size:1.1rem;"></i>
                   <div style="text-align:right;">
                     <span style="color:#4f46e5; font-size:0.72rem; text-transform:uppercase; font-weight:700;">To</span>
-                    <div style="font-weight:700; color:#1e1b4b; font-size:0.9rem;">${escapeHtml(toWh)}</div>
+                    <div style="font-weight:700; color:#1e1b4b; font-size:0.9rem;">${escapeHtml(getWhDisplayName(toWh))}</div>
                   </div>
                 </div>
                 ${remarkHtml}
@@ -10383,7 +10384,7 @@ async function handleDispatchReturnPdfUpload(input) {
               </div>
               <div>
                 <div style="font-size:0.95rem; font-weight:800; color:var(--text-main);">1. Current Warehouse Stock Report</div>
-                <div style="font-size:0.78rem; color:var(--text-muted); font-weight:500;">View stock only for <b>${escapeHtml(wh)}</b></div>
+                <div style="font-size:0.78rem; color:var(--text-muted); font-weight:500;">View stock only for <b>${escapeHtml(getWhDisplayName(wh))}</b></div>
               </div>
             </div>
             <i class="fa-solid fa-chevron-right" style="color:var(--primary);"></i>
@@ -10520,7 +10521,7 @@ async function handleDispatchReturnPdfUpload(input) {
         tbody = aggregatedArray.map((item, idx) => `
           <tr>
             <td style="color:var(--text-muted); font-weight:600; width: 4%;">${idx + 1}</td>
-            <td><span class="stock-loc-badge"><i class="fa-solid fa-warehouse"></i> ${escapeHtml(item.location)}</span></td>
+            <td><span class="stock-loc-badge"><i class="fa-solid fa-warehouse"></i> ${escapeHtml(getWhDisplayName(item.location))}</span></td>
             <td style="color:#334155; font-weight:500;">${escapeHtml(item.supplier)}</td>
             <td><b>${escapeHtml(item.product)}</b></td>
             <td><span class="stock-batch-badge">${escapeHtml(item.batch)}</span></td>
@@ -10531,8 +10532,8 @@ async function handleDispatchReturnPdfUpload(input) {
         `).join("");
       }
 
-      let title = reportType === "Full" ? "Full Stock Report" : `Current Stock: ${escapeHtml(reportType)}`;
-      let scopeBadge = reportType === "Full" ? "All Warehouses Consolidated" : escapeHtml(reportType);
+      let title = reportType === "Full" ? "Full Stock Report" : `Current Stock: ${escapeHtml(getWhDisplayName(reportType))}`;
+      let scopeBadge = reportType === "Full" ? "All Warehouses Consolidated" : escapeHtml(getWhDisplayName(reportType));
 
       const userRole = (sessionStorage.getItem("role") || "Standard").toLowerCase();
       const canSwitchReport = (userRole === "admin" || userRole === "master user" || userRole.includes("view") || userRole.includes("manager"));
@@ -10633,7 +10634,7 @@ function downloadStockExcel(type) {
     // Excel me column order aapke naye format ke hisaab se update kiya
     let exportData = AppState.stockData.map((item, idx) => ({
       "Sr.No": idx + 1,
-      "Location": item.location || "N/A",
+      "Location": getWhDisplayName(item.location) || "N/A",
       "Supplier Name": item.supplier || "N/A", 
       "Product Name": item.product || "N/A",
       "Batch No.": item.batch || "N/A",
@@ -12476,6 +12477,15 @@ function downloadStockExcel(type) {
         if (btn) btn.innerHTML = "<i class='fa-solid fa-file-excel'></i> Export Excel";
       }
     }
+
+	function getWhDisplayName(wh) {
+  if (!wh) return "";
+  let w = String(wh).trim();
+  if (w === "QA (Quality Assurance)") return "QA (Ground Floor)";
+  if (w === "Main Warehouse") return "Main Warehouse (2nd Floor)";
+  if (w === "Packing Area") return "Packing Area (1st Floor)";
+  return w;
+}
 
   </script>
 
