@@ -11146,7 +11146,12 @@ function downloadStockExcel(type) {
                   <i class="fa-solid fa-user-shield"></i> ${escapeHtml(roleBadge)}
                 </span>
               </div>
-              <button onclick="closeModalAndResume()" class="modal-close-btn" style="position:static;" title="Close"><i class="fa-solid fa-xmark"></i></button>
+              <div style="display:flex; align-items:center; gap:10px;">
+  <button id="sopLangBtn" onclick="toggleSopLanguage()" style="width:auto !important; padding:6px 14px !important; font-size:0.8rem !important; font-weight:700; border-radius:50px !important; background:#eff6ff !important; color:#1e40af !important; border:1px solid #bfdbfe !important; box-shadow:none !important; white-space:nowrap;">
+    <i class="fa-solid fa-language"></i> हिंदी में पढ़ें
+  </button>
+  <button onclick="closeModalAndResume()" class="modal-close-btn" style="position:static;" title="Close"><i class="fa-solid fa-xmark"></i></button>
+</div>
             </div>
 
             <!-- ROLE-SPECIFIC STICKY TABS & SEARCH TOOLBAR -->
@@ -12553,6 +12558,115 @@ function downloadStockExcel(type) {
   if (w === "Packing Area") return "Packing Area (1st Floor)";
   return w;
 }
+
+	// --- ZERO-IMPACT ON-DEMAND HINDI/ENGLISH TRANSLATOR FOR SOP ---
+    async function toggleSopLanguage() {
+      const modal = document.querySelector(".sop-modal-box");
+      const btn = document.getElementById("sopLangBtn");
+      if (!modal || !btn) return;
+
+      const currentLang = modal.getAttribute("data-lang") || "en";
+
+      // 1. Wapas English mein switch (Instant - 0ms)
+      if (currentLang === "hi") {
+        if (modal._sopNodes) {
+          modal._sopNodes.forEach(item => { item.node.nodeValue = item.orig; });
+        }
+        const searchInp = modal.querySelector(".sop-search-box input");
+        if (searchInp && searchInp._origPlaceholder) {
+          searchInp.placeholder = searchInp._origPlaceholder;
+        }
+        modal.setAttribute("data-lang", "en");
+        btn.innerHTML = '<i class="fa-solid fa-language"></i> हिंदी में पढ़ें';
+        return;
+      }
+
+      // 2. Modal ke saare text collect karein
+      if (!modal._sopNodes) {
+        const nodes = [];
+        const walker = document.createTreeWalker(modal, NodeFilter.SHOW_TEXT, {
+          acceptNode: function(node) {
+            const p = node.parentElement;
+            if (!p) return NodeFilter.FILTER_REJECT;
+            if (p.closest("#sopLangBtn") || p.tagName === "SCRIPT" || p.tagName === "STYLE") {
+              return NodeFilter.FILTER_REJECT;
+            }
+            const clean = node.nodeValue.replace(/\s+/g, " ").trim();
+            if (!clean || /^[\d\s\W]+$/.test(clean)) return NodeFilter.FILTER_REJECT;
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+        let n;
+        while ((n = walker.nextNode())) {
+          nodes.push({
+            node: n,
+            orig: n.nodeValue,
+            clean: n.nodeValue.replace(/\s+/g, " ").trim()
+          });
+        }
+        modal._sopNodes = nodes;
+      }
+
+      // Local cache load karein taaki dubara click par 0ms mein translate ho
+      let hiCache = {};
+      try { hiCache = JSON.parse(localStorage.getItem("hatvet_sop_hi_v1") || "{}"); } catch (e) {}
+
+      const missing = [...new Set(modal._sopNodes.map(x => x.clean).filter(t => !hiCache[t]))];
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Translating...';
+
+      try {
+        const batchSize = 20;
+        for (let i = 0; i < missing.length; i += batchSize) {
+          const batch = missing.slice(i, i + batchSize);
+          const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=" + encodeURIComponent(batch.join("\n"));
+          const resp = await fetch(url);
+          const data = await resp.json();
+          const fullText = (data && data[0]) ? data[0].map(part => part[0]).join("") : "";
+          const parts = fullText.split("\n");
+
+          if (parts.length === batch.length) {
+            batch.forEach((origTxt, idx) => { hiCache[origTxt] = parts[idx].trim(); });
+          } else {
+            await Promise.all(batch.map(async (origTxt) => {
+              try {
+                const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=" + encodeURIComponent(origTxt));
+                const d = await r.json();
+                hiCache[origTxt] = (d && d[0]) ? d[0].map(p => p[0]).join("").trim() : origTxt;
+              } catch (_) {
+                hiCache[origTxt] = origTxt;
+              }
+            }));
+          }
+        }
+
+        try { localStorage.setItem("hatvet_sop_hi_v1", JSON.stringify(hiCache)); } catch (e) {}
+
+        modal._sopNodes.forEach(item => {
+          const translated = hiCache[item.clean];
+          if (translated) {
+            const lead = item.orig.match(/^\s*/)[0];
+            const trail = item.orig.match(/\s*$/)[0];
+            item.node.nodeValue = lead + translated + trail;
+          }
+        });
+
+        const searchInp = modal.querySelector(".sop-search-box input");
+        if (searchInp) {
+          if (!searchInp._origPlaceholder) searchInp._origPlaceholder = searchInp.placeholder;
+          searchInp.placeholder = "वर्कफ़्लो, नियम या स्टेप खोजें...";
+        }
+
+        modal.setAttribute("data-lang", "hi");
+        btn.innerHTML = '<i class="fa-solid fa-language"></i> Read in English';
+      } catch (err) {
+        alert("⚠️ Translation load nahi ho paya. Internet check karke dubara try karein.");
+        btn.innerHTML = '<i class="fa-solid fa-language"></i> हिंदी में पढ़ें';
+      } finally {
+        btn.disabled = false;
+      }
+    }
 
   </script>
 
