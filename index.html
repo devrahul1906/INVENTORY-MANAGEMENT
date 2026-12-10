@@ -4020,7 +4020,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
     // REMEMBER: UPDATE THIS URL TO YOUR DEPLOYED WEB APP URL
-    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbw93ckT14fGQLs_13bmaRRQmr3OAerIGZfCwuwiWj-5-YbCujJRCreKBn0dUEc7GCm1/exec";
+    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbxbFzZw-EhOsmCPXX7f6cbef5q9nWAUb8MiKHFeX9ITfii1fGmnXg0RdhaY-wGtLMNe/exec";
 
 	// 1. GLOBAL CUSTOM CONFIRM POPUP (INDEPENDENT)
     window.customConfirm = function(rawMessage, customTitle = "Confirm Action") {
@@ -4274,37 +4274,46 @@ setInterval(async () => {
       return userScansCache;
     }
 
+    function renderMetricsToUI(data) {
+      const billsElem = document.getElementById("todayBillsVal");
+      if (billsElem) billsElem.innerHTML = `${formatNumber(data.todayBills || 0)} <span class="unit-pcs">NOS</span>`;
+
+      const qaElem = document.getElementById("qaStockVal");
+      if (qaElem) qaElem.innerHTML = `${formatNumber(data.qa || 0)} <span class="unit-pcs">PCS</span>`;
+      
+      const mainElem = document.getElementById("mainWarehouseStockVal");
+      if (mainElem) mainElem.innerHTML = `${formatNumber(data.main || 0)} <span class="unit-pcs">PCS</span>`;
+      
+      const packingElem = document.getElementById("packingStockVal");
+      if (packingElem) packingElem.innerHTML = `${formatNumber(data.packing || 0)} <span class="unit-pcs">PCS</span>`;
+      
+      const expiredElem = document.getElementById("expiredStockVal");
+      if (expiredElem) expiredElem.innerHTML = `${formatNumber(data.expired || 0)} <span class="unit-pcs">PCS</span>`;
+      
+      const dispatchElem = document.getElementById("dispatchStockVal");
+      if (dispatchElem) dispatchElem.innerHTML = `${formatNumber(data.dispatch || 0)} <span class="unit-pcs">PCS</span>`;
+      
+      const damageElem = document.getElementById("damageStockVal");
+      if (damageElem) damageElem.innerHTML = `${formatNumber(data.damage || 0)} <span class="unit-pcs">PCS</span>`;
+
+      const holdElem = document.getElementById("holdStockVal");
+      if (holdElem) holdElem.innerHTML = `${formatNumber(data.hold || 0)} <span class="unit-pcs">PCS</span>`;
+
+      if (data && Array.isArray(data.expCandidates)) {
+        checkExpiredStockNotifications(data.expCandidates);
+      }
+    }
+
     async function fetchAllMetrics() {
+      const cached = localStorage.getItem("hatvet_last_metrics");
+      if (cached) {
+        try { renderMetricsToUI(JSON.parse(cached)); } catch (e) {}
+      }
       try {
         const data = await safeFetch(`${GOOGLE_SHEET_URL}?action=getAllMetrics`);
-        
-        const billsElem = document.getElementById("todayBillsVal");
-        if (billsElem) billsElem.innerHTML = `${formatNumber(data.todayBills || 0)} <span class="unit-pcs">NOS</span>`;
-
-        const qaElem = document.getElementById("qaStockVal");
-        if (qaElem) qaElem.innerHTML = `${formatNumber(data.qa || 0)} <span class="unit-pcs">PCS</span>`;
-        
-        const mainElem = document.getElementById("mainWarehouseStockVal");
-        if (mainElem) mainElem.innerHTML = `${formatNumber(data.main || 0)} <span class="unit-pcs">PCS</span>`;
-        
-        const packingElem = document.getElementById("packingStockVal");
-        if (packingElem) packingElem.innerHTML = `${formatNumber(data.packing || 0)} <span class="unit-pcs">PCS</span>`;
-        
-        const expiredElem = document.getElementById("expiredStockVal");
-        if (expiredElem) expiredElem.innerHTML = `${formatNumber(data.expired || 0)} <span class="unit-pcs">PCS</span>`;
-        
-        const dispatchElem = document.getElementById("dispatchStockVal");
-        if (dispatchElem) dispatchElem.innerHTML = `${formatNumber(data.dispatch || 0)} <span class="unit-pcs">PCS</span>`;
-        
-        const damageElem = document.getElementById("damageStockVal");
-        if (damageElem) damageElem.innerHTML = `${formatNumber(data.damage || 0)} <span class="unit-pcs">PCS</span>`;
-
-        const holdElem = document.getElementById("holdStockVal");
-        if (holdElem) holdElem.innerHTML = `${formatNumber(data.hold || 0)} <span class="unit-pcs">PCS</span>`;
-
-        // Instant Notification Update (0 Extra Backend Call!)
-        if (data && Array.isArray(data.expCandidates)) {
-          checkExpiredStockNotifications(data.expCandidates);
+        if (data && data.qa !== undefined) {
+          localStorage.setItem("hatvet_last_metrics", JSON.stringify(data));
+          renderMetricsToUI(data);
         }
       } catch (e) {
         ["todayBillsVal", "qaStockVal", "mainWarehouseStockVal", "packingStockVal", "expiredStockVal", "dispatchStockVal", "damageStockVal", "holdStockVal"].forEach(id => {
@@ -5260,9 +5269,10 @@ function getSupplierMasterOptionsHtml() {
       showDashboard(); 
       fetchAllMetrics(); 
       fetchUserScansFromCloud(); 
-      fetchItemMasterFromCloud(); 
+      if (!itemMasterCache.items || itemMasterCache.items.length === 0) {
+        fetchItemMasterFromCloud();
+      }
     }
-
 	function getBrandingHeader() {
       return `
         <div class="branding-header">
