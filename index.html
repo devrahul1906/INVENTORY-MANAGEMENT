@@ -10724,10 +10724,16 @@ function downloadStockExcel(type) {
   }
 }
 
-	function showUserManual() {
+	window.sopCurrentLang = "en";
+
+    function showUserManual(lang) {
+      const hi = (lang === "hi");
+      window.sopCurrentLang = hi ? "hi" : "en";
+
       const userRole = (sessionStorage.getItem("role") || "Standard").toLowerCase();
       const currentWh = (sessionStorage.getItem("warehouse") || "").toLowerCase();
       const rawWhName = sessionStorage.getItem("warehouse") || "Warehouse";
+      const displayWhName = (typeof getWhDisplayName === "function") ? getWhDisplayName(rawWhName) : rawWhName;
 
       let sopTitle = "";
       let roleBadge = "";
@@ -10737,7 +10743,7 @@ function downloadStockExcel(type) {
       const isAdminOrMaster = (userRole === "admin" || userRole === "master user");
       const isViewOnly = (userRole.includes("view-only") || userRole.includes("view only") || userRole.includes("manager"));
 
-      // --- REUSABLE STEP-BY-STEP WORKFLOW CARDS ---
+      // --- REUSABLE STEP-BY-STEP WORKFLOW CARDS (EN / SIMPLE HINDI) ---
       const cardPurchase = `
         <div class="sop-card">
           <div class="sop-card-head">
@@ -10745,15 +10751,24 @@ function downloadStockExcel(type) {
             <span class="sop-sheet-tag">➔ QA & Sample Room</span>
           </div>
           <ul class="sop-step-list">
-            <li><span class="sop-step-badge">STEP 1</span> <span>Click <b>New Purchase Entry</b> and select the <b>Supplier Name</b> at the top (applies to all items below).</span></li>
-            <li><span class="sop-step-badge">STEP 2</span> <span>Select <b>Category</b>, <b>Product Name</b>, enter <b>Batch No</b>, <b>Mfg Date</b> & <b>Exp Date</b> (strictly in <code>MM/YY</code> or <code>MM/YYYY</code> format), <b>MRP</b>, and <b>Quantity</b>.</span></li>
-            <li><span class="sop-step-badge">STEP 3</span> <span>Attach the <b>COA File</b> (PDF/JPG max 5MB, optional at entry) and use <b>+ Add Another Product</b> for multi-item bills.</span></li>
-            <li><span class="sop-step-badge">STEP 4</span> <span>Click <b>Submit All Entries</b> to save stock to the cloud.</span></li>
+            <li><span class="sop-step-badge">STEP 1</span> <span>${hi
+              ? 'New Purchase Entry करने के लिए Operations में <b>New Purchase Entry</b> पर क्लिक करें और सबसे ऊपर <b>Supplier Name</b> चुनें (यह नीचे के सभी items पर लागू होगा)।'
+              : 'Click <b>New Purchase Entry</b> and select the <b>Supplier Name</b> at the top (applies to all items below).'}</span></li>
+            <li><span class="sop-step-badge">STEP 2</span> <span>${hi
+              ? '<b>Product Name</b> चुनें (<b>Category</b> अपने आप भर जाएगी), फिर <b>Batch No</b>, <b>Mfg Date</b> और <b>Exp Date</b> (सिर्फ <code>MM/YY</code> या <code>MM/YYYY</code> format में), <b>MRP</b> और <b>Quantity</b> डालें।'
+              : 'Select <b>Category</b>, <b>Product Name</b>, enter <b>Batch No</b>, <b>Mfg Date</b> & <b>Exp Date</b> (strictly in <code>MM/YY</code> or <code>MM/YYYY</code> format), <b>MRP</b>, and <b>Quantity</b>.'}</span></li>
+            <li><span class="sop-step-badge">STEP 3</span> <span>${hi
+              ? '<b>COA File</b> attach करें (PDF/JPG max 5MB, entry के समय optional है) और एक ही bill में ज़्यादा items जोड़ने के लिए <b>+ Add Another Product</b> पर क्लिक करें।'
+              : 'Attach the <b>COA File</b> (PDF/JPG max 5MB, optional at entry) and use <b>+ Add Another Product</b> for multi-item bills.'}</span></li>
+            <li><span class="sop-step-badge">STEP 4</span> <span>${hi
+              ? 'Stock को cloud में save करने के लिए <b>Submit All Entries</b> पर क्लिक करें।'
+              : 'Click <b>Submit All Entries</b> to save stock to the cloud.'}</span></li>
           </ul>
           <div class="sop-rule-box">
             <b><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-System Rules:</b><br>
-            • <b>Tablets Multiplier:</b> If Category is <i>Tablets</i>, system automatically multiplies entered Qty by <b>10</b>.<br>
-            • <b>1-Pc Control Sample Split:</b> For every new <i>Product + Batch</i>, <b>1 pc</b> is auto-sent to <b>Control Sample Room</b> and remaining (<code>Qty - 1</code>) goes to <b>QA</b>.
+            ${hi
+              ? '• <b>Tablets Multiplier:</b> अगर Category <i>Tablets</i> है, तो सिस्टम डाली गई Qty को अपने आप <b>10</b> से multiply कर देता है।<br>• <b>1-Pc Control Sample Split:</b> हर नए <i>Product + Batch</i> में से <b>1 pc</b> अपने आप <b>Control Sample Room</b> में जाता है और बाकी (<code>Qty - 1</code>) <b>QA</b> में जाता है।'
+              : '• <b>Tablets Multiplier:</b> If Category is <i>Tablets</i>, system automatically multiplies entered Qty by <b>10</b>.<br>• <b>1-Pc Control Sample Split:</b> For every new <i>Product + Batch</i>, <b>1 pc</b> is auto-sent to <b>Control Sample Room</b> and remaining (<code>Qty - 1</code>) goes to <b>QA</b>.'}
           </div>
         </div>
       `;
@@ -10765,13 +10780,23 @@ function downloadStockExcel(type) {
             <span class="sop-sheet-tag">➔ QA / Hold / Main WH</span>
           </div>
           <ul class="sop-step-list">
-            <li><span class="sop-step-badge">COA 1</span> <span>Click <b>Pending COA Uploads</b> to view QA purchase batches missing their COA document.</span></li>
-            <li><span class="sop-step-badge">COA 2</span> <span>Search by Product/Batch/Supplier and click <b>Upload COA</b> (PDF/JPG max 5MB) to link the file.</span></li>
-            <li><span class="sop-step-badge">HOLD</span> <span>In <b>Hold / Unhold Item</b>, select <b>Hold Item (From QA)</b>, choose Product & Batch, enter Qty & mandatory Reason to move stock to <i>Hold Items</i>.</span></li>
-            <li><span class="sop-step-badge">UNHOLD</span> <span>Select <b>Unhold Item (To Main WH)</b>, confirm the original hold issue is resolved, and release stock into <b>Main Warehouse</b>.</span></li>
+            <li><span class="sop-step-badge">COA 1</span> <span>${hi
+              ? 'जिन QA purchase batches का COA document अपलोड नहीं हुआ है, उन्हें देखने के लिए <b>Pending COA Uploads</b> पर क्लिक करें।'
+              : 'Click <b>Pending COA Uploads</b> to view QA purchase batches missing their COA document.'}</span></li>
+            <li><span class="sop-step-badge">COA 2</span> <span>${hi
+              ? 'Product, Batch या Supplier से search करें और file link करने के लिए <b>Upload COA</b> (PDF/JPG max 5MB) पर क्लिक करें।'
+              : 'Search by Product/Batch/Supplier and click <b>Upload COA</b> (PDF/JPG max 5MB) to link the file.'}</span></li>
+            <li><span class="sop-step-badge">HOLD</span> <span>${hi
+              ? '<b>Hold / Unhold Item</b> में <b>Hold Item (From QA)</b> चुनें, Product और Batch select करें, Qty व ज़रूरी Reason डालकर stock को <i>Hold Items</i> में भेजें।'
+              : 'In <b>Hold / Unhold Item</b>, select <b>Hold Item (From QA)</b>, choose Product & Batch, enter Qty & mandatory Reason to move stock to <i>Hold Items</i>.'}</span></li>
+            <li><span class="sop-step-badge">UNHOLD</span> <span>${hi
+              ? '<b>Unhold Item (To Main WH)</b> चुनें, confirm करें कि पुराना hold issue solve हो गया है, और stock को <b>Main Warehouse (2nd Floor)</b> में release करें।'
+              : 'Select <b>Unhold Item (To Main WH)</b>, confirm the original hold issue is resolved, and release stock into <b>Main Warehouse (2nd Floor)</b>.'}</span></li>
           </ul>
           <div class="sop-rule-box">
-            <b><i class="fa-solid fa-shield-halved"></i> Quality Control Rule:</b> Unholding any batch requires confirming that the original QA hold remark has been resolved.
+            <b><i class="fa-solid fa-shield-halved"></i> Quality Control Rule:</b> ${hi
+              ? 'किसी भी batch को Unhold करने से पहले यह confirm करना ज़रूरी है कि पुराना QA hold remark/issue ठीक हो चुका है।'
+              : 'Unholding any batch requires confirming that the original QA hold remark has been resolved.'}
           </div>
         </div>
       `;
@@ -10783,14 +10808,21 @@ function downloadStockExcel(type) {
             <span class="sop-sheet-tag">➔ 90-Day Auto-Split</span>
           </div>
           <ul class="sop-step-list">
-            <li><span class="sop-step-badge">STEP 1</span> <span>Click <b>Upload Sales Return (PDF)</b> and select a standard Marg ERP Credit Note (CN) PDF file.</span></li>
-            <li><span class="sop-step-badge">STEP 2</span> <span>System parses the PDF and opens the verification table. You can edit Batch, Exp, Qty, Free, and MRP if needed.</span></li>
-            <li><span class="sop-step-badge">STEP 3</span> <span>Click <b>Confirm & Sync</b> to process the return and log it in <i>Dispatch Return Log</i>.</span></li>
+            <li><span class="sop-step-badge">STEP 1</span> <span>${hi
+              ? '<b>Upload Sales Return (PDF)</b> पर क्लिक करें और Marg ERP की Credit Note (CN) PDF file चुनें।'
+              : 'Click <b>Upload Sales Return (PDF)</b> and select a standard Marg ERP Credit Note (CN) PDF file.'}</span></li>
+            <li><span class="sop-step-badge">STEP 2</span> <span>${hi
+              ? 'सिस्टम PDF को पढ़कर verification table खोल देगा। ज़रूरत हो तो आप Batch, Exp, Qty, Free और MRP edit कर सकते हैं।'
+              : 'System parses the PDF and opens the verification table. You can edit Batch, Exp, Qty, Free, and MRP if needed.'}</span></li>
+            <li><span class="sop-step-badge">STEP 3</span> <span>${hi
+              ? 'Return process करने और <i>Dispatch Return Log</i> में save करने के लिए <b>Confirm & Sync</b> पर क्लिक करें।'
+              : 'Click <b>Confirm & Sync</b> to process the return and log it in <i>Dispatch Return Log</i>.'}</span></li>
           </ul>
           <div class="sop-rule-box">
             <b><i class="fa-solid fa-code-branch"></i> PDF Return Bifurcation Rule:</b><br>
-            • <b>&gt; 90 Days to Expire:</b> Marked <i>Usable</i> and routed to <code>QA (Quality Assurance)</code>.<br>
-            • <b>&lt;= 90 Days to Expire:</b> Routed to <code>Near-Expiry</code> warehouse.
+            ${hi
+              ? '• <b>Expiry में 90 दिन से ज़्यादा बाकी:</b> <i>Usable</i> मानकर <code>QA (Ground Floor)</code> में भेजा जाता है।<br>• <b>Expiry में 90 दिन या कम बाकी:</b> <code>Near-Expiry</code> warehouse में भेजा जाता है।'
+              : '• <b>&gt; 90 Days to Expire:</b> Marked <i>Usable</i> and routed to <code>QA (Ground Floor)</code>.<br>• <b>&lt;= 90 Days to Expire:</b> Routed to <code>Near-Expiry</code> warehouse.'}
           </div>
         </div>
       `;
@@ -10802,15 +10834,21 @@ function downloadStockExcel(type) {
             <span class="sop-sheet-tag">➔ 3-Stage Auto-Routing</span>
           </div>
           <ul class="sop-step-list">
-            <li><span class="sop-step-badge">STEP 1</span> <span>For unbilled/manual returns without PDF, click <b>Sales Return-Suspense Item</b>.</span></li>
-            <li><span class="sop-step-badge">STEP 2</span> <span>Select <b>Product Name</b>, enter <b>Batch No</b>, and type <b>Exp. Date</b> in <code>MM/YY</code> format (live routing status updates on the right).</span></li>
-            <li><span class="sop-step-badge">STEP 3</span> <span>Enter <b>Qty</b>, <b>Free</b>, and <b>MRP</b>, then click <b>Submit Entry</b>.</span></li>
+            <li><span class="sop-step-badge">STEP 1</span> <span>${hi
+              ? 'बिना PDF वाले manual या unbilled return के लिए <b>Sales Return-Suspense Item</b> पर क्लिक करें।'
+              : 'For unbilled/manual returns without PDF, click <b>Sales Return-Suspense Item</b>.'}</span></li>
+            <li><span class="sop-step-badge">STEP 2</span> <span>${hi
+              ? '<b>Product Name</b> चुनें, <b>Batch No</b> डालें और <b>Exp. Date</b> <code>MM/YY</code> format में लिखें (दाईं तरफ live routing status दिख जाएगा)।'
+              : 'Select <b>Product Name</b>, enter <b>Batch No</b>, and type <b>Exp. Date</b> in <code>MM/YY</code> format (live routing status updates on the right).'}</span></li>
+            <li><span class="sop-step-badge">STEP 3</span> <span>${hi
+              ? '<b>Qty</b>, <b>Free</b> और <b>MRP</b> डालें, फिर <b>Submit Entry</b> पर क्लिक करें।'
+              : 'Enter <b>Qty</b>, <b>Free</b>, and <b>MRP</b>, then click <b>Submit Entry</b>.'}</span></li>
           </ul>
           <div class="sop-rule-box">
             <b><i class="fa-solid fa-route"></i> 3-Stage Suspense Auto-Routing:</b><br>
-            • <b>&gt; 9 Months remaining:</b> Saved to <code>QA (Quality Assurance)</code><br>
-            • <b>1 to 9 Months remaining:</b> Saved to <code>Near-Expiry</code><br>
-            • <b>Current or Past Month (&lt;= 0):</b> Saved directly to <code>Expired</code>
+            ${hi
+              ? '• <b>9 महीने से ज़्यादा बाकी:</b> <code>QA (Ground Floor)</code> में save होगा<br>• <b>1 से 9 महीने बाकी:</b> <code>Near-Expiry</code> में save होगा<br>• <b>चालू या बीता हुआ महीना (&lt;= 0):</b> सीधे <code>Expired</code> में save होगा'
+              : '• <b>&gt; 9 Months remaining:</b> Saved to <code>QA (Ground Floor)</code><br>• <b>1 to 9 Months remaining:</b> Saved to <code>Near-Expiry</code><br>• <b>Current or Past Month (&lt;= 0):</b> Saved directly to <code>Expired</code>'}
           </div>
         </div>
       `;
@@ -10822,14 +10860,26 @@ function downloadStockExcel(type) {
             <span class="sop-sheet-tag">➔ Inter-Warehouse Flow</span>
           </div>
           <ul class="sop-step-list">
-            <li><span class="sop-step-badge">STEP 1</span> <span>Click <b>Internal Stock Transfer</b>. Your logged-in warehouse is automatically locked as <b>Warehouse From</b>.</span></li>
-            <li><span class="sop-step-badge">STEP 2</span> <span>Select <b>Product Name</b> and <b>Batch No</b> (system displays live <code>Max Available pcs</code>).</span></li>
-            <li><span class="sop-step-badge">STEP 3</span> <span>Enter <b>Transfer Qty</b> and choose <b>Warehouse To</b> from the allowed destination list.</span></li>
-            <li><span class="sop-step-badge">STEP 4</span> <span>${currentWh === 'qa (quality assurance)' || isAdminOrMaster ? 'Select mandatory <b>QA Remarks</b> (when transferring from QA), review' : 'Review'} the confirmation summary and click <b>Yes, Transfer</b>.</span></li>
+            <li><span class="sop-step-badge">STEP 1</span> <span>${hi
+              ? '<b>Internal Stock Transfer</b> पर क्लिक करें। आपका logged-in warehouse अपने आप <b>Warehouse From</b> में lock रहेगा।'
+              : 'Click <b>Internal Stock Transfer</b>. Your logged-in warehouse is automatically locked as <b>Warehouse From</b>.'}</span></li>
+            <li><span class="sop-step-badge">STEP 2</span> <span>${hi
+              ? '<b>Product Name</b> और <b>Batch No</b> चुनें (सिस्टम live <code>Max Available pcs</code> दिखा देगा)।'
+              : 'Select <b>Product Name</b> and <b>Batch No</b> (system displays live <code>Max Available pcs</code>).'}</span></li>
+            <li><span class="sop-step-badge">STEP 3</span> <span>${hi
+              ? '<b>Transfer Qty</b> डालें और allowed list में से <b>Warehouse To</b> चुनें।'
+              : 'Enter <b>Transfer Qty</b> and choose <b>Warehouse To</b> from the allowed destination list.'}</span></li>
+            <li><span class="sop-step-badge">STEP 4</span> <span>${hi
+              ? ((currentWh === 'qa (quality assurance)' || isAdminOrMaster)
+                  ? 'QA से transfer करते समय ज़रूरी <b>QA Remarks</b> चुनें, confirmation summary चेक करें और <b>Yes, Transfer</b> पर क्लिक करें।'
+                  : 'Confirmation summary चेक करें और <b>Yes, Transfer</b> पर क्लिक करें।')
+              : ((currentWh === 'qa (quality assurance)' || isAdminOrMaster)
+                  ? 'Select mandatory <b>QA Remarks</b> (when transferring from QA), review the confirmation summary and click <b>Yes, Transfer</b>.'
+                  : 'Review the confirmation summary and click <b>Yes, Transfer</b>.')}</span></li>
           </ul>
           <div class="sop-rule-box">
             <b><i class="fa-solid fa-arrows-turn-to-dots"></i> Standard Stock Flow:</b><br>
-            <code>QA</code> ➔ <code>Main Warehouse</code> ➔ <code>Packing Area</code> ➔ <code>Near-Expiry / Damaged / Expired</code>.
+            <code>QA (Ground Floor)</code> ➔ <code>Main Warehouse (2nd Floor)</code> ➔ <code>Packing Area (1st Floor)</code> ➔ <code>Near-Expiry / Damaged / Expired</code>.
           </div>
         </div>
       `;
@@ -10841,13 +10891,23 @@ function downloadStockExcel(type) {
             <span class="sop-sheet-tag">➔ Auto-Expiry Detection</span>
           </div>
           <ul class="sop-step-list">
-            <li><span class="sop-step-badge">STEP 1</span> <span>The top-right <b>Bell Icon</b> automatically checks active batches in your authorized warehouse on login.</span></li>
-            <li><span class="sop-step-badge">STEP 2</span> <span>Any batch reaching or passing its expiry month triggers a red badge count on the Bell icon.</span></li>
-            <li><span class="sop-step-badge">STEP 3</span> <span>Click the <b>Bell Icon</b> to view/search expired batches or click <b>Export Excel</b>.</span></li>
-            <li><span class="sop-step-badge">STEP 4</span> <span>Use <b>Internal Stock Transfer</b> to move those expired batches into <b>Expired Inventory</b>.</span></li>
+            <li><span class="sop-step-badge">STEP 1</span> <span>${hi
+              ? 'ऊपर दाईं तरफ दिया गया <b>Bell Icon</b> लॉगिन करते ही आपके warehouse के active batches की expiry अपने आप चेक करता है।'
+              : 'The top-right <b>Bell Icon</b> automatically checks active batches in your authorized warehouse on login.'}</span></li>
+            <li><span class="sop-step-badge">STEP 2</span> <span>${hi
+              ? 'जो भी batch अपने expiry month में आ गया है या expire हो चुका है, उसकी गिनती Bell icon पर लाल badge में दिख जाती है।'
+              : 'Any batch reaching or passing its expiry month triggers a red badge count on the Bell icon.'}</span></li>
+            <li><span class="sop-step-badge">STEP 3</span> <span>${hi
+              ? 'Expired batches देखने, search करने या <b>Export Excel</b> करने के लिए <b>Bell Icon</b> पर क्लिक करें।'
+              : 'Click the <b>Bell Icon</b> to view/search expired batches or click <b>Export Excel</b>.'}</span></li>
+            <li><span class="sop-step-badge">STEP 4</span> <span>${hi
+              ? 'इन expired batches को <b>Internal Stock Transfer</b> के ज़रिए <b>Expired Inventory</b> में शिफ्ट कर दें।'
+              : 'Use <b>Internal Stock Transfer</b> to move those expired batches into <b>Expired Inventory</b>.'}</span></li>
           </ul>
           <div class="sop-rule-box">
-            <b><i class="fa-solid fa-bolt"></i> Action Required:</b> Clear expired batches promptly via Internal Stock Transfer so active stock remains accurate.
+            <b><i class="fa-solid fa-bolt"></i> Action Required:</b> ${hi
+              ? 'Expired batches को समय पर Internal Stock Transfer से हटा दें ताकि आपका active stock हमेशा सही रहे।'
+              : 'Clear expired batches promptly via Internal Stock Transfer so active stock remains accurate.'}
           </div>
         </div>
       `;
@@ -10859,10 +10919,18 @@ function downloadStockExcel(type) {
             <span class="sop-sheet-tag">➔ Outward Dispatch</span>
           </div>
           <ul class="sop-step-list">
-            <li><span class="sop-step-badge">STEP 1</span> <span>Click <b>Upload Sale Invoice (PDF)</b> and select a Marg ERP Sale Invoice PDF.</span></li>
-            <li><span class="sop-step-badge">STEP 2</span> <span>Parser verifies Total Items & Total Qty against the PDF footer and opens the verification modal.</span></li>
-            <li><span class="sop-step-badge">STEP 3</span> <span>Review or edit Batch No, Billed Qty, and Free Qty if required, then click <b>Yes, Proceed</b>.</span></li>
-            <li><span class="sop-step-badge">STEP 4</span> <span>System checks for duplicate Invoice No, deducts stock from <b>Packing Area</b>, and records outward dispatch in <b>Dispatch Inventory</b>.</span></li>
+            <li><span class="sop-step-badge">STEP 1</span> <span>${hi
+              ? '<b>Upload Sale Invoice (PDF)</b> पर क्लिक करें और Marg ERP की Sale Invoice PDF file चुनें।'
+              : 'Click <b>Upload Sale Invoice (PDF)</b> and select a Marg ERP Sale Invoice PDF.'}</span></li>
+            <li><span class="sop-step-badge">STEP 2</span> <span>${hi
+              ? 'सिस्टम PDF के Total Items और Total Qty को चेक करके verification popup खोल देगा।'
+              : 'Parser verifies Total Items & Total Qty against the PDF footer and opens the verification modal.'}</span></li>
+            <li><span class="sop-step-badge">STEP 3</span> <span>${hi
+              ? 'अगर ज़रूरत हो तो Batch No, Billed Qty या Free Qty edit करें, फिर <b>Yes, Proceed</b> पर क्लिक करें।'
+              : 'Review or edit Batch No, Billed Qty, and Free Qty if required, then click <b>Yes, Proceed</b>.'}</span></li>
+            <li><span class="sop-step-badge">STEP 4</span> <span>${hi
+              ? 'सिस्टम duplicate Invoice No चेक करता है, <b>Packing Area (1st Floor)</b> से stock घटाता है और <b>Dispatch Inventory</b> में एंट्री save कर देता है।'
+              : 'System checks for duplicate Invoice No, deducts stock from <b>Packing Area (1st Floor)</b>, and records outward dispatch in <b>Dispatch Inventory</b>.'}</span></li>
           </ul>
         </div>
       `;
@@ -10874,10 +10942,18 @@ function downloadStockExcel(type) {
             <span class="sop-sheet-tag">➔ Expired to Dump</span>
           </div>
           <ul class="sop-step-list">
-            <li><span class="sop-step-badge">STEP 1</span> <span>Click <b>Upload Expiry/Damage Bill</b> and select the Marg Challan/Invoice PDF.</span></li>
-            <li><span class="sop-step-badge">STEP 2</span> <span>Verify the extracted row count and total quantity in the summary prompt.</span></li>
-            <li><span class="sop-step-badge">STEP 3</span> <span>Review/edit Batch No & Total Qty in the confirmation popup and click <b>Yes, Proceed</b>.</span></li>
-            <li><span class="sop-step-badge">STEP 4</span> <span>Stock is deducted from <b>Expired Inventory</b> and logged into <b>Damaged Dump</b>.</span></li>
+            <li><span class="sop-step-badge">STEP 1</span> <span>${hi
+              ? '<b>Upload Expiry/Damage Bill</b> पर क्लिक करें और Marg Challan/Invoice PDF चुनें।'
+              : 'Click <b>Upload Expiry/Damage Bill</b> and select the Marg Challan/Invoice PDF.'}</span></li>
+            <li><span class="sop-step-badge">STEP 2</span> <span>${hi
+              ? 'Summary popup में निकाले गए total rows और total quantity को PDF से मिलाकर confirm करें।'
+              : 'Verify the extracted row count and total quantity in the summary prompt.'}</span></li>
+            <li><span class="sop-step-badge">STEP 3</span> <span>${hi
+              ? 'Confirmation popup में Batch No और Total Qty चेक/edit करें और <b>Yes, Proceed</b> पर क्लिक करें।'
+              : 'Review/edit Batch No & Total Qty in the confirmation popup and click <b>Yes, Proceed</b>.'}</span></li>
+            <li><span class="sop-step-badge">STEP 4</span> <span>${hi
+              ? 'Stock <b>Expired Inventory</b> से घट जाएगा और <b>Damaged Dump</b> में record हो जाएगा।'
+              : 'Stock is deducted from <b>Expired Inventory</b> and logged into <b>Damaged Dump</b>.'}</span></li>
           </ul>
         </div>
       `;
@@ -10889,9 +10965,15 @@ function downloadStockExcel(type) {
             <span class="sop-sheet-tag">➔ Warehouse Stock & Excel</span>
           </div>
           <ul class="sop-step-list">
-            <li><span class="sop-step-badge">KPI CARD</span> <span>Click your unlocked <b>Dashboard KPI Card(s)</b> to view live product-wise available quantities.</span></li>
-            <li><span class="sop-step-badge">STOCK</span> <span>Click <b>Stock Report</b> to view batch-wise stock (with Supplier Name, Batch, Exp, Available Qty, and MRP).</span></li>
-            <li><span class="sop-step-badge">EXPORT</span> <span>Click <b>Export Excel</b> inside the Stock Report to download an Excel sheet for physical verification.</span></li>
+            <li><span class="sop-step-badge">KPI CARD</span> <span>${hi
+              ? 'Live product-wise available quantity देखने के लिए अपने unlocked <b>Dashboard KPI Card(s)</b> पर क्लिक करें।'
+              : 'Click your unlocked <b>Dashboard KPI Card(s)</b> to view live product-wise available quantities.'}</span></li>
+            <li><span class="sop-step-badge">STOCK</span> <span>${hi
+              ? 'Batch-wise stock (Supplier Name, Batch, Exp, Available Qty और MRP के साथ) देखने के लिए <b>Stock Report</b> पर क्लिक करें।'
+              : 'Click <b>Stock Report</b> to view batch-wise stock (with Supplier Name, Batch, Exp, Available Qty, and MRP).'}</span></li>
+            <li><span class="sop-step-badge">EXPORT</span> <span>${hi
+              ? 'Physical verification के लिए Excel sheet डाउनलोड करने के लिए Stock Report के अंदर <b>Export Excel</b> पर क्लिक करें।'
+              : 'Click <b>Export Excel</b> inside the Stock Report to download an Excel sheet for physical verification.'}</span></li>
           </ul>
         </div>
       `;
@@ -10903,16 +10985,22 @@ function downloadStockExcel(type) {
             <span class="sop-sheet-tag">➔ Personal Activity Tracking</span>
           </div>
           <ul class="sop-step-list">
-            <li><span class="sop-step-badge">WORK</span> <span>Click <b>Daily Work Report</b>, select a date, and click <b>Generate Report</b> to view your total completed actions for that day.</span></li>
-            <li><span class="sop-step-badge">AUDIT</span> <span>Click <b>View Audit Logs</b> and select a <b>From Date</b> and <b>To Date</b>.</span></li>
-            <li><span class="sop-step-badge">SEARCH</span> <span>Search your past entries by Product, Batch, or Action Type, or click <b>Export Excel</b>.</span></li>
+            <li><span class="sop-step-badge">WORK</span> <span>${hi
+              ? '<b>Daily Work Report</b> पर क्लिक करें, date चुनें और उस दिन के अपने पूरे काम की गिनती देखने के लिए <b>Generate Report</b> पर क्लिक करें।'
+              : 'Click <b>Daily Work Report</b>, select a date, and click <b>Generate Report</b> to view your total completed actions for that day.'}</span></li>
+            <li><span class="sop-step-badge">AUDIT</span> <span>${hi
+              ? '<b>View Audit Logs</b> पर क्लिक करें और <b>From Date</b> व <b>To Date</b> चुनें।'
+              : 'Click <b>View Audit Logs</b> and select a <b>From Date</b> and <b>To Date</b>.'}</span></li>
+            <li><span class="sop-step-badge">SEARCH</span> <span>${hi
+              ? 'अपनी पुरानी entries को Product, Batch या Action Type से search करें या <b>Export Excel</b> पर क्लिक करें।'
+              : 'Search your past entries by Product, Batch, or Action Type, or click <b>Export Excel</b>.'}</span></li>
           </ul>
         </div>
       `;
 
       if (isAdminOrMaster) {
         sopTitle = "ADMIN / MASTER USER SOP & WORKFLOW";
-        roleBadge = "Unrestricted Global Access";
+        roleBadge = hi ? "पूर्ण Global Access" : "Unrestricted Global Access";
         tabsHtml = `
           <button class="sop-tab-btn active" onclick="filterSopCategory('all', this)"><i class="fa-solid fa-layer-group"></i> All Workflows</button>
           <button class="sop-tab-btn" onclick="filterSopCategory('inward', this)"><i class="fa-solid fa-cart-plus"></i> 1. Inward & QA</button>
@@ -10942,10 +11030,18 @@ function downloadStockExcel(type) {
                   <span class="sop-sheet-tag">➔ Multi-Sheet Excel Exports</span>
                 </div>
                 <ul class="sop-step-list">
-                  <li><span class="sop-step-badge">KPIs</span> <span>Click any of the <b>8 Dashboard KPI Cards</b> to inspect live product-wise stock or today's received bills.</span></li>
-                  <li><span class="sop-step-badge">STOCK</span> <span>Use <b>Stock Report</b> to view/export either <b>Current Warehouse</b> or <b>Full Global Stock Report</b>.</span></li>
-                  <li><span class="sop-step-badge">SHORT</span> <span>Use <b>Stock Shortages</b> to check products with combined <i>QA + Packing</i> stock under <b>1,000 pcs</b>.</span></li>
-                  <li><span class="sop-step-badge">BUCKETS</span> <span>Use <b>Control Sample Room</b>, <b>Expired Inventory</b>, and <b>Dump Inventory</b> to audit and export records.</span></li>
+                  <li><span class="sop-step-badge">KPIs</span> <span>${hi
+                    ? 'Live product-wise stock या आज के received bills देखने के लिए किसी भी <b>8 Dashboard KPI Cards</b> पर क्लिक करें।'
+                    : 'Click any of the <b>8 Dashboard KPI Cards</b> to inspect live product-wise stock or today\'s received bills.'}</span></li>
+                  <li><span class="sop-step-badge">STOCK</span> <span>${hi
+                    ? '<b>Current Warehouse</b> या <b>Full Global Stock Report</b> देखने और export करने के लिए <b>Stock Report</b> का इस्तेमाल करें।'
+                    : 'Use <b>Stock Report</b> to view/export either <b>Current Warehouse</b> or <b>Full Global Stock Report</b>.'}</span></li>
+                  <li><span class="sop-step-badge">SHORT</span> <span>${hi
+                    ? 'जिन products का कुल stock (<i>QA + Main WH + Packing Area</i>) <b>1,000 pcs</b> से कम है, उन्हें देखने के लिए <b>Stock Shortages</b> खोलें।'
+                    : 'Use <b>Stock Shortages</b> to check products with combined <i>QA + Main WH + Packing Area</i> stock under <b>1,000 pcs</b>.'}</span></li>
+                  <li><span class="sop-step-badge">BUCKETS</span> <span>${hi
+                    ? '<b>Control Sample Room</b>, <b>Expired Inventory</b> और <b>Dump Inventory</b> के रिकॉर्ड देखने और Excel export करने के लिए इनके बटन पर क्लिक करें।'
+                    : 'Use <b>Control Sample Room</b>, <b>Expired Inventory</b>, and <b>Dump Inventory</b> to audit and export records.'}</span></li>
                 </ul>
               </div>
               <div class="sop-card purple">
@@ -10954,10 +11050,18 @@ function downloadStockExcel(type) {
                   <span class="sop-sheet-tag">➔ Admin Governance</span>
                 </div>
                 <ul class="sop-step-list">
-                  <li><span class="sop-step-badge">ABC</span> <span>Open <b>Product Performance</b> to analyze <b>High Demand</b> (Top 80%), <b>Stable Demand</b> (15%), <b>Low Demand</b> (5%) & 3-Month Sales Trends.</span></li>
-                  <li><span class="sop-step-badge">USERS</span> <span>Open <b>Active Users</b> to monitor Online/Offline staff, click <b>Force Logout</b> to end stuck sessions, or export <b>Login History</b>.</span></li>
-                  <li><span class="sop-step-badge">WORK</span> <span>Open <b>Daily Work Report</b> to inspect date-wise action counts across all employees.</span></li>
-                  <li><span class="sop-step-badge">AUDIT</span> <span>Open <b>View Audit Logs</b> to filter and export chronological user operations.</span></li>
+                  <li><span class="sop-step-badge">ABC</span> <span>${hi
+                    ? '<b>High Demand</b> (Top 80%), <b>Stable Demand</b> (15%), <b>Low Demand</b> (5%) और 3 महीने का Sales Trend देखने के लिए <b>Product Performance</b> खोलें।'
+                    : 'Open <b>Product Performance</b> to analyze <b>High Demand</b> (Top 80%), <b>Stable Demand</b> (15%), <b>Low Demand</b> (5%) & 3-Month Sales Trends.'}</span></li>
+                  <li><span class="sop-step-badge">USERS</span> <span>${hi
+                    ? 'Online/Offline staff देखने, किसी अटके हुए session को बंद करने (<b>Force Logout</b>) या <b>Login History</b> export करने के लिए <b>Active Users</b> खोलें।'
+                    : 'Open <b>Active Users</b> to monitor Online/Offline staff, click <b>Force Logout</b> to end stuck sessions, or export <b>Login History</b>.'}</span></li>
+                  <li><span class="sop-step-badge">WORK</span> <span>${hi
+                    ? 'Date के हिसाब से सभी employees के काम की गिनती देखने के लिए <b>Daily Work Report</b> खोलें।'
+                    : 'Open <b>Daily Work Report</b> to inspect date-wise action counts across all employees.'}</span></li>
+                  <li><span class="sop-step-badge">AUDIT</span> <span>${hi
+                    ? 'सभी users की पुरानी entries filter और export करने के लिए <b>View Audit Logs</b> खोलें।'
+                    : 'Open <b>View Audit Logs</b> to filter and export chronological user operations.'}</span></li>
                 </ul>
               </div>
             </div>
@@ -10966,7 +11070,7 @@ function downloadStockExcel(type) {
 
       } else if (isViewOnly) {
         sopTitle = "VIEW-ONLY (MANAGEMENT) SOP";
-        roleBadge = "Executive Monitoring & Reporting Only";
+        roleBadge = hi ? "सिर्फ Monitoring & Reporting के लिए" : "Executive Monitoring & Reporting Only";
         tabsHtml = `
           <button class="sop-tab-btn active" onclick="filterSopCategory('all', this)"><i class="fa-solid fa-layer-group"></i> All Guides</button>
           <button class="sop-tab-btn" onclick="filterSopCategory('kpis', this)"><i class="fa-solid fa-gauge-high"></i> 1. Live KPIs & Alerts</button>
@@ -10983,9 +11087,15 @@ function downloadStockExcel(type) {
                   <span class="sop-sheet-tag">➔ Read-Only Oversight</span>
                 </div>
                 <ul class="sop-step-list">
-                  <li><span class="sop-step-badge">ACCESS</span> <span>All data-altering operations (Purchase, Transfer, PDF Uploads) are disabled to protect inventory integrity.</span></li>
-                  <li><span class="sop-step-badge">BILLS</span> <span>Click <b>Bills Received Today</b> to inspect all purchase entries inwarded today.</span></li>
-                  <li><span class="sop-step-badge">STOCK</span> <span>Click any warehouse KPI card (<i>QA, Main WH, Packing, Near-Expiry, Dispatched, Damaged, Hold</i>) for live product totals.</span></li>
+                  <li><span class="sop-step-badge">ACCESS</span> <span>${hi
+                    ? 'Stock की सुरक्षा के लिए सभी data बदलने वाले ऑप्शन्स (Purchase, Transfer, PDF Uploads) बंद रखे गए हैं।'
+                    : 'All data-altering operations (Purchase, Transfer, PDF Uploads) are disabled to protect inventory integrity.'}</span></li>
+                  <li><span class="sop-step-badge">BILLS</span> <span>${hi
+                    ? 'आज की सभी purchase entries देखने के लिए <b>Bills Received Today</b> पर क्लिक करें।'
+                    : 'Click <b>Bills Received Today</b> to inspect all purchase entries inwarded today.'}</span></li>
+                  <li><span class="sop-step-badge">STOCK</span> <span>${hi
+                    ? 'Live product-wise stock देखने के लिए किसी भी warehouse KPI card (<i>QA, Main WH, Packing, Near-Expiry, Dispatched, Damaged, Hold</i>) पर क्लिक करें।'
+                    : 'Click any warehouse KPI card (<i>QA, Main WH, Packing, Near-Expiry, Dispatched, Damaged, Hold</i>) for live product totals.'}</span></li>
                 </ul>
               </div>
               ${cardBellAlerts}
@@ -11000,8 +11110,12 @@ function downloadStockExcel(type) {
                   <span class="sop-sheet-tag">➔ Excel Exports</span>
                 </div>
                 <ul class="sop-step-list">
-                  <li><span class="sop-step-badge">STOCK</span> <span>Click <b>Stock Report</b> ➔ <b>Full Stock Report</b> to view all warehouse locations with Supplier, Batch, Exp & MRP.</span></li>
-                  <li><span class="sop-step-badge">SAMPLE</span> <span>Click <b>Control Sample Room</b> to search and export retained sample batches.</span></li>
+                  <li><span class="sop-step-badge">STOCK</span> <span>${hi
+                    ? 'सभी warehouse का stock (Supplier, Batch, Exp और MRP के साथ) देखने के लिए <b>Stock Report</b> ➔ <b>Full Stock Report</b> पर क्लिक करें।'
+                    : 'Click <b>Stock Report</b> ➔ <b>Full Stock Report</b> to view all warehouse locations with Supplier, Batch, Exp & MRP.'}</span></li>
+                  <li><span class="sop-step-badge">SAMPLE</span> <span>${hi
+                    ? 'Retained sample batches search और export करने के लिए <b>Control Sample Room</b> पर क्लिक करें।'
+                    : 'Click <b>Control Sample Room</b> to search and export retained sample batches.'}</span></li>
                 </ul>
               </div>
               <div class="sop-card amber">
@@ -11010,8 +11124,12 @@ function downloadStockExcel(type) {
                   <span class="sop-sheet-tag">➔ Risk Monitoring</span>
                 </div>
                 <ul class="sop-step-list">
-                  <li><span class="sop-step-badge">SHORT</span> <span>Click <b>Stock Shortages</b> to view items with less than <b>1,000 pcs</b> across QA + Packing Area.</span></li>
-                  <li><span class="sop-step-badge">DUMP</span> <span>Click <b>Dump Inventory</b> to view and export all damaged/expired dumped stock records.</span></li>
+                  <li><span class="sop-step-badge">SHORT</span> <span>${hi
+                    ? '<b>1,000 pcs</b> से कम stock वाले items देखने के लिए <b>Stock Shortages</b> पर क्लिक करें।'
+                    : 'Click <b>Stock Shortages</b> to view items with less than <b>1,000 pcs</b> across QA + Main WH + Packing Area.'}</span></li>
+                  <li><span class="sop-step-badge">DUMP</span> <span>${hi
+                    ? 'सभी damaged/expired dumped stock का रिकॉर्ड देखने और export करने के लिए <b>Dump Inventory</b> पर क्लिक करें।'
+                    : 'Click <b>Dump Inventory</b> to view and export all damaged/expired dumped stock records.'}</span></li>
                 </ul>
               </div>
             </div>
@@ -11025,8 +11143,12 @@ function downloadStockExcel(type) {
                   <span class="sop-sheet-tag">➔ Demand & Trends</span>
                 </div>
                 <ul class="sop-step-list">
-                  <li><span class="sop-step-badge">STEP 1</span> <span>Click <b>Product Performance</b> and select a date range (or leave blank for All-Time report).</span></li>
-                  <li><span class="sop-step-badge">STEP 2</span> <span>Review <b>High Demand</b> (Top 80% volume), <b>Stable Demand</b> (Next 15%), and <b>Low Demand</b> (Bottom 5%) items along with 3-Month trends.</span></li>
+                  <li><span class="sop-step-badge">STEP 1</span> <span>${hi
+                    ? '<b>Product Performance</b> पर क्लिक करें और date range चुनें (या All-Time रिपोर्ट के लिए खाली छोड़ दें)।'
+                    : 'Click <b>Product Performance</b> and select a date range (or leave blank for All-Time report).'}</span></li>
+                  <li><span class="sop-step-badge">STEP 2</span> <span>${hi
+                    ? '<b>High Demand</b> (Top 80%), <b>Stable Demand</b> (15%), <b>Low Demand</b> (5%) और 3 महीने का Sales Trend चेक करें।'
+                    : 'Review <b>High Demand</b> (Top 80% volume), <b>Stable Demand</b> (Next 15%), and <b>Low Demand</b> (Bottom 5%) items along with 3-Month trends.'}</span></li>
                 </ul>
               </div>
               <div class="sop-card purple">
@@ -11035,8 +11157,12 @@ function downloadStockExcel(type) {
                   <span class="sop-sheet-tag">➔ Staff Oversight</span>
                 </div>
                 <ul class="sop-step-list">
-                  <li><span class="sop-step-badge">USERS</span> <span>Click <b>Active Users</b> to check real-time online staff and export system login history.</span></li>
-                  <li><span class="sop-step-badge">LOGS</span> <span>Use <b>Daily Work Report</b> and <b>View Audit Logs</b> to review and export staff operations.</span></li>
+                  <li><span class="sop-step-badge">USERS</span> <span>${hi
+                    ? 'Live online staff देखने और login history export करने के लिए <b>Active Users</b> पर क्लिक करें।'
+                    : 'Click <b>Active Users</b> to check real-time online staff and export system login history.'}</span></li>
+                  <li><span class="sop-step-badge">LOGS</span> <span>${hi
+                    ? 'Staff के काम की रिपोर्ट देखने और export करने के लिए <b>Daily Work Report</b> और <b>View Audit Logs</b> का इस्तेमाल करें।'
+                    : 'Use <b>Daily Work Report</b> and <b>View Audit Logs</b> to review and export staff operations.'}</span></li>
                 </ul>
               </div>
             </div>
@@ -11044,7 +11170,7 @@ function downloadStockExcel(type) {
         `;
 
       } else if (currentWh === "qa (quality assurance)") {
-        sopTitle = "QUALITY ASSURANCE (QA) USER SOP";
+        sopTitle = "QA (GROUND FLOOR) USER SOP";
         roleBadge = "QA Inward, Returns & Quality Control";
         tabsHtml = `
           <button class="sop-tab-btn active" onclick="filterSopCategory('all', this)"><i class="fa-solid fa-layer-group"></i> All QA Workflows</button>
@@ -11068,7 +11194,7 @@ function downloadStockExcel(type) {
         `;
 
       } else if (currentWh === "packing area") {
-        sopTitle = "PACKING AREA USER SOP";
+        sopTitle = "PACKING AREA (1ST FLOOR) USER SOP";
         roleBadge = "Outward Dispatch & Bill Automation";
         tabsHtml = `
           <button class="sop-tab-btn active" onclick="filterSopCategory('all', this)"><i class="fa-solid fa-layer-group"></i> All Packing Workflows</button>
@@ -11092,9 +11218,9 @@ function downloadStockExcel(type) {
         `;
 
       } else if (currentWh === "main warehouse" || currentWh === "near-expiry" || currentWh === "damaged") {
-        let upperWh = rawWhName.toUpperCase();
+        let upperWh = displayWhName.toUpperCase();
         sopTitle = `${upperWh} USER SOP`;
-        roleBadge = `${rawWhName} Routing & Reporting`;
+        roleBadge = `${displayWhName} Routing & Reporting`;
         tabsHtml = `
           <button class="sop-tab-btn active" onclick="filterSopCategory('all', this)"><i class="fa-solid fa-layer-group"></i> All Workflows</button>
           <button class="sop-tab-btn" onclick="filterSopCategory('transfer', this)"><i class="fa-solid fa-right-left"></i> 1. Transfer & Expiry Alerts</button>
@@ -11106,13 +11232,13 @@ function downloadStockExcel(type) {
             <div class="sop-grid-2">${cardTransfer}${cardBellAlerts}</div>
           </div>
           <div class="sop-section-block" data-sop-cat="reports">
-            <div class="sop-section-title"><i class="fa-solid fa-chart-column"></i> 2. ${escapeHtml(rawWhName)} Stock Report & Activity Logs</div>
+            <div class="sop-section-title"><i class="fa-solid fa-chart-column"></i> 2. ${escapeHtml(displayWhName)} Stock Report & Activity Logs</div>
             <div class="sop-grid-2">${cardStandardReports}${cardPersonalLogs}</div>
           </div>
         `;
 
       } else {
-        let upperWh = rawWhName.toUpperCase();
+        let upperWh = displayWhName.toUpperCase();
         sopTitle = `${upperWh} USER SOP`;
         roleBadge = "Standard Operations & Reporting";
         tabsHtml = `
@@ -11147,11 +11273,11 @@ function downloadStockExcel(type) {
                 </span>
               </div>
               <div style="display:flex; align-items:center; gap:10px;">
-  <button id="sopLangBtn" onclick="toggleSopLanguage()" style="width:auto !important; padding:6px 14px !important; font-size:0.8rem !important; font-weight:700; border-radius:50px !important; background:#eff6ff !important; color:#1e40af !important; border:1px solid #bfdbfe !important; box-shadow:none !important; white-space:nowrap;">
-    <i class="fa-solid fa-language"></i> हिंदी में पढ़ें
-  </button>
-  <button onclick="closeModalAndResume()" class="modal-close-btn" style="position:static;" title="Close"><i class="fa-solid fa-xmark"></i></button>
-</div>
+                <button id="sopLangBtn" onclick="toggleSopLanguage()" style="width:auto !important; padding:6px 14px !important; font-size:0.8rem !important; font-weight:700; border-radius:50px !important; background:${hi ? '#1e40af' : '#eff6ff'} !important; color:${hi ? '#ffffff' : '#1e40af'} !important; border:1px solid #bfdbfe !important; box-shadow:none !important; white-space:nowrap;">
+                  <i class="fa-solid fa-language"></i> ${hi ? 'Read in English' : 'हिंदी में पढ़ें'}
+                </button>
+                <button onclick="closeModalAndResume()" class="modal-close-btn" style="position:static;" title="Close"><i class="fa-solid fa-xmark"></i></button>
+              </div>
             </div>
 
             <!-- ROLE-SPECIFIC STICKY TABS & SEARCH TOOLBAR -->
@@ -11161,11 +11287,11 @@ function downloadStockExcel(type) {
               </div>
               <div class="sop-search-box">
                 <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" id="sopSearchInput" placeholder="Search workflow, rule, or step..." onkeyup="searchSopManual()">
+                <input type="text" id="sopSearchInput" placeholder="${hi ? 'Workflow, rule या step search करें...' : 'Search workflow, rule, or step...'}" onkeyup="searchSopManual()">
               </div>
             </div>
 
-            <!-- SCROLLABLE BODY (BLUE BANNER REMOVED) -->
+            <!-- SCROLLABLE BODY -->
             <div class="sop-modal-body" id="sopModalBody">
               ${finalSopBody}
             </div>
@@ -11173,7 +11299,9 @@ function downloadStockExcel(type) {
             <!-- FIXED FOOTER -->
             <div class="sop-modal-footer">
               <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">
-                <i class="fa-solid fa-circle-info" style="color:var(--primary);"></i> Tip: Use the category buttons above to filter your assigned workflows.
+                <i class="fa-solid fa-circle-info" style="color:var(--primary);"></i> ${hi
+                  ? 'Tip: अपने workflows filter करने के लिए ऊपर दिए category buttons का इस्तेमाल करें।'
+                  : 'Tip: Use the category buttons above to filter your assigned workflows.'}
               </span>
               <button onclick="closeModalAndResume()" class="btn-secondary" style="width: auto; padding: 9px 24px; font-size: 0.85rem;">Close Manual</button>
             </div>
@@ -12559,113 +12687,8 @@ function downloadStockExcel(type) {
   return w;
 }
 
-	// --- ZERO-IMPACT ON-DEMAND HINDI/ENGLISH TRANSLATOR FOR SOP ---
-    async function toggleSopLanguage() {
-      const modal = document.querySelector(".sop-modal-box");
-      const btn = document.getElementById("sopLangBtn");
-      if (!modal || !btn) return;
-
-      const currentLang = modal.getAttribute("data-lang") || "en";
-
-      // 1. Wapas English mein switch (Instant - 0ms)
-      if (currentLang === "hi") {
-        if (modal._sopNodes) {
-          modal._sopNodes.forEach(item => { item.node.nodeValue = item.orig; });
-        }
-        const searchInp = modal.querySelector(".sop-search-box input");
-        if (searchInp && searchInp._origPlaceholder) {
-          searchInp.placeholder = searchInp._origPlaceholder;
-        }
-        modal.setAttribute("data-lang", "en");
-        btn.innerHTML = '<i class="fa-solid fa-language"></i> हिंदी में पढ़ें';
-        return;
-      }
-
-      // 2. Modal ke saare text collect karein
-      if (!modal._sopNodes) {
-        const nodes = [];
-        const walker = document.createTreeWalker(modal, NodeFilter.SHOW_TEXT, {
-          acceptNode: function(node) {
-            const p = node.parentElement;
-            if (!p) return NodeFilter.FILTER_REJECT;
-            if (p.closest("#sopLangBtn") || p.tagName === "SCRIPT" || p.tagName === "STYLE") {
-              return NodeFilter.FILTER_REJECT;
-            }
-            const clean = node.nodeValue.replace(/\s+/g, " ").trim();
-            if (!clean || /^[\d\s\W]+$/.test(clean)) return NodeFilter.FILTER_REJECT;
-            return NodeFilter.FILTER_ACCEPT;
-          }
-        });
-        let n;
-        while ((n = walker.nextNode())) {
-          nodes.push({
-            node: n,
-            orig: n.nodeValue,
-            clean: n.nodeValue.replace(/\s+/g, " ").trim()
-          });
-        }
-        modal._sopNodes = nodes;
-      }
-
-      // Local cache load karein taaki dubara click par 0ms mein translate ho
-      let hiCache = {};
-      try { hiCache = JSON.parse(localStorage.getItem("hatvet_sop_hi_v1") || "{}"); } catch (e) {}
-
-      const missing = [...new Set(modal._sopNodes.map(x => x.clean).filter(t => !hiCache[t]))];
-
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Translating...';
-
-      try {
-        const batchSize = 20;
-        for (let i = 0; i < missing.length; i += batchSize) {
-          const batch = missing.slice(i, i + batchSize);
-          const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=" + encodeURIComponent(batch.join("\n"));
-          const resp = await fetch(url);
-          const data = await resp.json();
-          const fullText = (data && data[0]) ? data[0].map(part => part[0]).join("") : "";
-          const parts = fullText.split("\n");
-
-          if (parts.length === batch.length) {
-            batch.forEach((origTxt, idx) => { hiCache[origTxt] = parts[idx].trim(); });
-          } else {
-            await Promise.all(batch.map(async (origTxt) => {
-              try {
-                const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=" + encodeURIComponent(origTxt));
-                const d = await r.json();
-                hiCache[origTxt] = (d && d[0]) ? d[0].map(p => p[0]).join("").trim() : origTxt;
-              } catch (_) {
-                hiCache[origTxt] = origTxt;
-              }
-            }));
-          }
-        }
-
-        try { localStorage.setItem("hatvet_sop_hi_v1", JSON.stringify(hiCache)); } catch (e) {}
-
-        modal._sopNodes.forEach(item => {
-          const translated = hiCache[item.clean];
-          if (translated) {
-            const lead = item.orig.match(/^\s*/)[0];
-            const trail = item.orig.match(/\s*$/)[0];
-            item.node.nodeValue = lead + translated + trail;
-          }
-        });
-
-        const searchInp = modal.querySelector(".sop-search-box input");
-        if (searchInp) {
-          if (!searchInp._origPlaceholder) searchInp._origPlaceholder = searchInp.placeholder;
-          searchInp.placeholder = "वर्कफ़्लो, नियम या स्टेप खोजें...";
-        }
-
-        modal.setAttribute("data-lang", "hi");
-        btn.innerHTML = '<i class="fa-solid fa-language"></i> Read in English';
-      } catch (err) {
-        alert("⚠️ Translation load nahi ho paya. Internet check karke dubara try karein.");
-        btn.innerHTML = '<i class="fa-solid fa-language"></i> हिंदी में पढ़ें';
-      } finally {
-        btn.disabled = false;
-      }
+function toggleSopLanguage() {
+      showUserManual(window.sopCurrentLang === "hi" ? "en" : "hi");
     }
 
   </script>
