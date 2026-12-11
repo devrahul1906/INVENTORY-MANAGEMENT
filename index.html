@@ -4020,7 +4020,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
     // REMEMBER: UPDATE THIS URL TO YOUR DEPLOYED WEB APP URL
-    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbwd8U-Wm5b4g6dyVXD0P3OnJ70kHgCSQiY5G7b8fCjkG9JkJYjzKE6PBUyEHyOBPXc6/exec";
+    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbzL_Irut9m6VthRfgt4FJq0UDrdGNDxt4AYJkVGzEJykXts-sMDqCO6NqtyXHe1V30A/exec";
 
 	// 1. GLOBAL CUSTOM CONFIRM POPUP (INDEPENDENT)
     window.customConfirm = function(rawMessage, customTitle = "Confirm Action") {
@@ -9833,13 +9833,9 @@ async function handleDispatchReturnPdfUpload(input) {
                 .map(item => ({ ...item, distance: distance(item.x, headers.mrp) })).sort((a, b) => a.distance - b.distance);
             if (mrpCandidates.length && mrpCandidates[0].distance <= 45) mrp = mrpCandidates[0].str.trim().replace(/,/g, '');
 
-            let formattedExpDate = parsePdfExpiryToDate(exp);
-            let statusText = "Usable", statusClass = "color:var(--success); font-weight:700;";
-            if (formattedExpDate) {
-                let expDateObj = new Date(formattedExpDate);
-                let daysDiff = Math.ceil((expDateObj.getTime() - currentDate.getTime()) / (1000 * 3600 * 24));
-                if (daysDiff <= 90) { statusText = "Expired"; statusClass = "color:var(--danger); font-weight:700;"; }
-            }
+            let routeInfo = getReturnRoutingStatus(exp);
+            let formattedExpDate = routeInfo.expDate;
+            let statusText = routeInfo.statusText, statusClass = routeInfo.statusClass;
 
             itemsFound.push({
 		serial: row.serial,       // Add this line
@@ -9908,25 +9904,43 @@ async function handleDispatchReturnPdfUpload(input) {
       return `${year}-${month}-01`;
     }
     
+    function getReturnRoutingStatus(expStr) {
+      let parsed = getSuspenseExpiryMonthsDiff(expStr);
+      if (!parsed) {
+        return {
+          statusText: "Usable",
+          statusClass: "color:var(--success); font-weight:700;",
+          expDate: parsePdfExpiryToDate(expStr)
+        };
+      }
+      if (parsed.monthsDiff <= 0) {
+        return {
+          statusText: "Expired",
+          statusClass: "color:var(--danger); font-weight:700;",
+          expDate: parsed.isoExpDate
+        };
+      } else if (parsed.monthsDiff <= 9) {
+        return {
+          statusText: "Near-Expiry",
+          statusClass: "color:var(--warning); font-weight:700;",
+          expDate: parsed.isoExpDate
+        };
+      } else {
+        return {
+          statusText: "Usable",
+          statusClass: "color:var(--success); font-weight:700;",
+          expDate: parsed.isoExpDate
+        };
+      }
+    }
+
     function updateRowStatus(idx) {
       let expVal = document.getElementById("edit_r_exp_" + idx).value;
-      let formattedExpDate = parsePdfExpiryToDate(expVal);
-      let statusText = "Usable";
-      let statusClass = "color:var(--success); font-weight:700;";
-      if (formattedExpDate) {
-        let expDateObj = new Date(formattedExpDate);
-        let currentDate = new Date();
-        let timeDiff = expDateObj.getTime() - currentDate.getTime();
-        let daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
-        if (daysDiff <= 90) {
-           statusText = "Expired";
-           statusClass = "color:var(--danger); font-weight:700;";
-        }
-      }
+      let res = getReturnRoutingStatus(expVal);
       let statusSpan = document.getElementById("status_span_" + idx);
-      if(statusSpan) {
-        statusSpan.innerText = statusText;
-        statusSpan.setAttribute("style", statusClass);
+      if (statusSpan) {
+        statusSpan.innerText = res.statusText;
+        statusSpan.setAttribute("style", res.statusClass);
       }
     }
 
@@ -10000,19 +10014,10 @@ async function handleDispatchReturnPdfUpload(input) {
           return;
         }
 
-        let formattedExpDate = parsePdfExpiryToDate(newExp);
-        let statusText = "Usable";
-        let statusClass = "color:var(--success); font-weight:700;";
-
-        if (formattedExpDate) {
-          let expDateObj = new Date(formattedExpDate);
-          let timeDiff = expDateObj.getTime() - currentDate.getTime();
-          let daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
-          if (daysDiff <= 90) {
-             statusText = "Expired";
-             statusClass = "color:var(--danger); font-weight:700;";
-          }
-        }
+        let routeInfo = getReturnRoutingStatus(newExp);
+        let formattedExpDate = routeInfo.expDate;
+        let statusText = routeInfo.statusText;
+        let statusClass = routeInfo.statusClass;
         
         items[i].batch = newBatch.toUpperCase();
         items[i].exp = newExp;
@@ -10805,7 +10810,7 @@ function downloadStockExcel(type) {
         <div class="sop-card emerald">
           <div class="sop-card-head">
             <h4><i class="fa-solid fa-rotate-left" style="color:#059669;"></i> Upload Sales Return (PDF)</h4>
-            <span class="sop-sheet-tag">➔ 90-Day Auto-Split</span>
+            <span class="sop-sheet-tag">➔ 3-Stage Auto-Routing</span>
           </div>
           <ul class="sop-step-list">
             <li><span class="sop-step-badge">STEP 1</span> <span>${hi
@@ -10819,10 +10824,10 @@ function downloadStockExcel(type) {
               : 'Click <b>Confirm & Sync</b> to process the return and log it in <i>Dispatch Return Log</i>.'}</span></li>
           </ul>
           <div class="sop-rule-box">
-            <b><i class="fa-solid fa-code-branch"></i> PDF Return Bifurcation Rule:</b><br>
+            <b><i class="fa-solid fa-route"></i> 3-Stage PDF Return Auto-Routing:</b><br>
             ${hi
-              ? '• <b>Expiry में 90 दिन से ज़्यादा बाकी:</b> <i>Usable</i> मानकर <code>QA (Ground Floor)</code> में भेजा जाता है।<br>• <b>Expiry में 90 दिन या कम बाकी:</b> <code>Near-Expiry</code> warehouse में भेजा जाता है।'
-              : '• <b>&gt; 90 Days to Expire:</b> Marked <i>Usable</i> and routed to <code>QA (Ground Floor)</code>.<br>• <b>&lt;= 90 Days to Expire:</b> Routed to <code>Near-Expiry</code> warehouse.'}
+              ? '• <b>9 महीने से ज़्यादा बाकी:</b> <i>Usable</i> मानकर <code>QA (Ground Floor)</code> में save होगा<br>• <b>1 से 9 महीने बाकी:</b> <code>Near-Expiry</code> में save होगा<br>• <b>चालू या बीता हुआ महीना (&lt;= 0):</b> सीधे <code>Expired</code> में save होगा'
+              : '• <b>&gt; 9 Months remaining:</b> Marked <i>Usable</i> and routed to <code>QA (Ground Floor)</code><br>• <b>1 to 9 Months remaining:</b> Routed to <code>Near-Expiry</code><br>• <b>Current or Past Month (&lt;= 0):</b> Routed directly to <code>Expired</code>'}
           </div>
         </div>
       `;
