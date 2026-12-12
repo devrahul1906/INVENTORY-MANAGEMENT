@@ -4020,7 +4020,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
     // REMEMBER: UPDATE THIS URL TO YOUR DEPLOYED WEB APP URL
-    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbzZ2nMfHf3fWB08KmssCD3rt795HberLmZFpNo4sI8zijkZDzA8v95z2OFSXmUcQmIT/exec";
+    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbwJ6ZC78a9pli1kn4Mxxw0ColIha7TGjo0aFrKqI7jkSqJMZSmaFo4Kw5SgymGrTa25/exec";
 
 	// 1. GLOBAL CUSTOM CONFIRM POPUP (INDEPENDENT)
     window.customConfirm = function(rawMessage, customTitle = "Confirm Action") {
@@ -4399,11 +4399,17 @@ setInterval(async () => {
       defaultFromDate.setMonth(today.getMonth() - 6);
       defaultFromDate.setHours(0, 0, 0, 0);
 
-      let fromDate = fromDateVal ? new Date(fromDateVal) : defaultFromDate;
-      fromDate.setHours(0, 0, 0, 0);
+      let fromDate = defaultFromDate;
+      if (fromDateVal) {
+        let fp = fromDateVal.split("-");
+        fromDate = new Date(parseInt(fp[0], 10), parseInt(fp[1], 10) - 1, parseInt(fp[2], 10), 0, 0, 0, 0);
+      }
 
-      let toDate = toDateVal ? new Date(toDateVal) : defaultToDate;
-      toDate.setHours(23, 59, 59, 999);
+      let toDate = defaultToDate;
+      if (toDateVal) {
+        let tp = toDateVal.split("-");
+        toDate = new Date(parseInt(tp[0], 10), parseInt(tp[1], 10) - 1, parseInt(tp[2], 10), 23, 59, 59, 999);
+      }
 
       document.getElementById("modal-container").innerHTML = `
         <div class="modal-overlay">
@@ -4418,28 +4424,45 @@ setInterval(async () => {
         let res = await safeFetch(`${GOOGLE_SHEET_URL}?action=getFullDispatchData`);
         if (res && res.status === "error") throw new Error(res.message);
 
+        const monthMap = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
+
         res = res.filter(item => {
           if (!item.scanTime) return false;
           
-          let itemDate;
+          let itemDate = null;
           let timeStr = String(item.scanTime).trim();
-          
-          if(timeStr.includes("-")) {
-              let parts = timeStr.split(" ")[0].split("-");
-              if(parts.length === 3) {
-                  if(parts[2].length === 4) {
-                      itemDate = new Date(parts[2], parseInt(parts[1], 10) - 1, parts[0]);
-                  } else if(parts[0].length === 4) {
-                      itemDate = new Date(parts[0], parseInt(parts[1], 10) - 1, parts[2]);
-                  }
+          let dateOnly = timeStr.split(/[\sT,]+/)[0];
+          let parts = dateOnly.split(/[\/\-\.]/);
+
+          if (parts.length === 3) {
+            let p0 = parts[0].trim(), p1 = parts[1].trim(), p2 = parts[2].trim();
+            let monWord = p1.substring(0, 3).toLowerCase();
+
+            if (p0.length === 4 && !isNaN(p0)) {
+              itemDate = new Date(parseInt(p0, 10), parseInt(p1, 10) - 1, parseInt(p2, 10));
+            } else if (monthMap[monWord] !== undefined) {
+              let y = parseInt(p2, 10);
+              if (y < 100) y += 2000;
+              itemDate = new Date(y, monthMap[monWord], parseInt(p0, 10));
+            } else if (!isNaN(p0) && !isNaN(p1) && !isNaN(p2)) {
+              let d = parseInt(p0, 10);
+              let m = parseInt(p1, 10);
+              let y = parseInt(p2, 10);
+              if (y < 100) y += 2000;
+              if (m > 12 && d <= 12) {
+                itemDate = new Date(y, d - 1, m);
+              } else {
+                itemDate = new Date(y, m - 1, d);
               }
+            }
           }
           
-          if(!itemDate || isNaN(itemDate.getTime())) {
-              itemDate = new Date(timeStr);
+          if (!itemDate || isNaN(itemDate.getTime())) {
+            itemDate = new Date(timeStr);
           }
           
-          if(isNaN(itemDate.getTime())) return false; 
+          if (isNaN(itemDate.getTime())) return false;
+          itemDate.setHours(12, 0, 0, 0);
           
           return itemDate >= fromDate && itemDate <= toDate;
         });
