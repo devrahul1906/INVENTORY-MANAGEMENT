@@ -4020,7 +4020,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
     // REMEMBER: UPDATE THIS URL TO YOUR DEPLOYED WEB APP URL
-    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbwJ6ZC78a9pli1kn4Mxxw0ColIha7TGjo0aFrKqI7jkSqJMZSmaFo4Kw5SgymGrTa25/exec";
+    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbyTJPb48WIYJj3szHlq0H4lSKVaMrF_kbv7oB-sRJYelXIOV7Zu7ZRdGPGl2N3f1Noc/exec";
 
 	// 1. GLOBAL CUSTOM CONFIRM POPUP (INDEPENDENT)
     window.customConfirm = function(rawMessage, customTitle = "Confirm Action") {
@@ -5368,7 +5368,7 @@ function getSupplierMasterOptionsHtml() {
           reportingButtons = `
             <button onclick="openStockReportModal()"><i class="fa-solid fa-chart-column"></i> Stock Report</button>
           `;
-        } else if (lowerWh === "main warehouse" || lowerWh === "packing area" || lowerWh === "near-expiry" || lowerWh === "damaged") {
+        } else if (lowerWh === "main warehouse" || lowerWh === "packing area" || lowerWh === "near-expiry" || lowerWh === "damaged" || lowerWh === "hold" || lowerWh === "hold items") {
           operationButtons = `
             ${lowerWh === "packing area" ? `<button onclick="triggerDispatchPdfSelect()"><i class="fa-solid fa-truck"></i> Upload Sale Invoice (PDF)</button>
             <button onclick="triggerExpiryDamagePdfSelect()" class="btn-danger"><i class="fa-solid fa-file-circle-exclamation"></i> Upload Expiry/Damage Bill</button>` : ""}
@@ -5404,7 +5404,7 @@ function getSupplierMasterOptionsHtml() {
       const expActive = isGlobalUser || lowerWh === "near-expiry";
       const dispActive = isGlobalUser || lowerWh === "packing area" || lowerWh === "dispatch inventory";
       const dmgActive = isGlobalUser || lowerWh === "damaged";
-      const holdActive = isGlobalUser || lowerWh === "qa (quality assurance)" || lowerWh === "hold items";
+      const holdActive = isGlobalUser || lowerWh === "qa (quality assurance)" || lowerWh === "hold items" || lowerWh === "hold";
 
       function buildKpiCard(title, valId, cardClass, isActive, clickFunc) {
          if (isActive) {
@@ -6939,6 +6939,13 @@ async function savePurchaseModalData() {
           <option value="Near-Expiry">Near-Expiry</option>
           <option value="Expired">Expired Inventory</option>
           <option value="Other Location">Other Location</option>
+        `;
+      } else if (currentWarehouse.toLowerCase() === 'hold' || currentWarehouse.toLowerCase() === 'hold items') {
+        warehouseToOptions = `
+          <option value="Main Warehouse" selected>Main Warehouse (2nd Floor)</option>
+          <option value="Packing Area">Packing Area (1st Floor)</option>
+          <option value="Damaged">Damaged</option>
+          <option value="Expired">Expired Inventory</option>
         `;
       } else {
         warehouseToOptions = `
@@ -11245,7 +11252,7 @@ function downloadStockExcel(type) {
           </div>
         `;
 
-      } else if (currentWh === "main warehouse" || currentWh === "near-expiry" || currentWh === "damaged") {
+      } else if (currentWh === "main warehouse" || currentWh === "near-expiry" || currentWh === "damaged" || currentWh === "hold" || currentWh === "hold items") {
         let upperWh = displayWhName.toUpperCase();
         sopTitle = `${upperWh} USER SOP`;
         roleBadge = `${displayWhName} Routing & Reporting`;
@@ -12712,6 +12719,7 @@ function downloadStockExcel(type) {
   if (w === "QA (Quality Assurance)") return "QA (Ground Floor)";
   if (w === "Main Warehouse") return "Main Warehouse (2nd Floor)";
   if (w === "Packing Area") return "Packing Area (1st Floor)";
+  if (w.toLowerCase() === "hold" || w.toLowerCase() === "hold items") return "Hold Items";
   return w;
 }
 
