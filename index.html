@@ -4020,7 +4020,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
     // REMEMBER: UPDATE THIS URL TO YOUR DEPLOYED WEB APP URL
-    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbyTJPb48WIYJj3szHlq0H4lSKVaMrF_kbv7oB-sRJYelXIOV7Zu7ZRdGPGl2N3f1Noc/exec";
+    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbw8fCYQBiDvJongKe1msFRYfDiPxHkxPdWGQJTOUytDbTeIdODTKhBZbk1x83gc_QE2/exec";
 
 	// 1. GLOBAL CUSTOM CONFIRM POPUP (INDEPENDENT)
     window.customConfirm = function(rawMessage, customTitle = "Confirm Action") {
@@ -6940,14 +6940,20 @@ async function savePurchaseModalData() {
           <option value="Expired">Expired Inventory</option>
           <option value="Other Location">Other Location</option>
         `;
-      } else if (currentWarehouse.toLowerCase() === 'hold' || currentWarehouse.toLowerCase() === 'hold items') {
+           } else if (currentWarehouse.toLowerCase() === 'hold' || currentWarehouse.toLowerCase() === 'hold items') {
+        qaRemarkHtml = `
+          <div id="t_hold_remark_wrap" class="field-group" style="margin-top: 4px; padding-top: 12px; border-top: 1px dashed #c7d2fe;">
+            <label style="color: #3730a3;"><i class="fa-solid fa-comment-dots"></i> Transfer / Resolution Remark <span style="color:var(--danger);">*</span></label>
+            <input type="text" id="t_hold_remark" placeholder="Enter resolution / transfer remark (Mandatory)" style="background: #ffffff;">
+          </div>
+        `;
         warehouseToOptions = `
-          <option value="Main Warehouse" selected>Main Warehouse (2nd Floor)</option>
-          <option value="Packing Area">Packing Area (1st Floor)</option>
+          <option value="Packing Area" selected>Packing Area (1st Floor)</option>
           <option value="Damaged">Damaged</option>
           <option value="Expired">Expired Inventory</option>
         `;
       } else {
+
         warehouseToOptions = `
           <option value="Main Warehouse" ${currentWarehouse === 'Main Warehouse' ? '' : 'selected'}>Main Warehouse (2nd Floor)</option>
           <option value="Packing Area" ${currentWarehouse === 'Packing Area' ? '' : 'selected'}>Packing Area (1st Floor)</option>
@@ -7019,7 +7025,7 @@ async function savePurchaseModalData() {
 
                   <div class="field-group">
                     <label style="color: #3730a3; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.03em;">Warehouse To <span style="color:var(--danger);">*</span></label>
-                    <select id="t_to" style="background:#ffffff; font-weight:600; border-color:#818cf8;">
+                      <select id="t_to" onchange="toggleHoldTransferRemark()" style="background:#ffffff; font-weight:600; border-color:#818cf8;">
                       ${warehouseToOptions}
                     </select>
                   </div>
@@ -7044,13 +7050,26 @@ async function savePurchaseModalData() {
       loadTransferInventory(currentWarehouse);
     }
 
-    function toggleQaRemarkOther(selectElem) {
+       function toggleQaRemarkOther(selectElem) {
       let otherInput = document.getElementById("t_qa_remark_other");
       if (selectElem.value === "Other") {
         otherInput.style.display = "block";
       } else {
         otherInput.style.display = "none";
         otherInput.value = ""; 
+      }
+    }
+
+    function toggleHoldTransferRemark() {
+      let toSelect = document.getElementById("t_to");
+      let remarkWrap = document.getElementById("t_hold_remark_wrap");
+      let remarkInput = document.getElementById("t_hold_remark");
+      if (!toSelect || !remarkWrap) return;
+      if (toSelect.value === "Packing Area") {
+        remarkWrap.style.display = "flex";
+      } else {
+        remarkWrap.style.display = "none";
+        if (remarkInput) remarkInput.value = "";
       }
     }
 
@@ -7109,9 +7128,10 @@ async function savePurchaseModalData() {
       let selProd = document.getElementById('t_product').value;
       let batches = transferInvCache.filter(i => i.product === selProd && parseInt(i.qty, 10) > 0);
       let opts = '<option value="">-- Select Batch --</option>';
-      batches.forEach(b => {
-        opts += `<option value="${escapeHtml(b.batch)}" data-qty="${b.qty}">${escapeHtml(b.batch)} (Avail: ${b.qty})</option>`;
+            batches.forEach(b => {
+        opts += `<option value="${escapeHtml(b.batch)}" data-qty="${b.qty}" data-reason="${escapeHtml(b.reason || 'No reason specified')}">${escapeHtml(b.batch)} (Avail: ${b.qty})</option>`;
       });
+
       document.getElementById('t_batch').innerHTML = opts;
       document.getElementById('t_max_qty_label').innerText = "";
       document.getElementById('t_qty').removeAttribute('max');
@@ -7128,14 +7148,16 @@ async function savePurchaseModalData() {
       }
     }
 
-	function promptTransferConfirmation() {
+		async function promptTransferConfirmation() {
       let prod = document.getElementById("t_product").value.trim();
-      let batch = document.getElementById("t_batch").value.trim();
+      let batchElement = document.getElementById("t_batch");
+      let batch = batchElement.value.trim();
       let qty = parseInt(document.getElementById("t_qty").value, 10) || 1;
       let fromWh = document.getElementById("t_from").value;
       let toWh = document.getElementById("t_to").value;
       
       let qaRemark = "";
+      let isFromHold = (fromWh.toLowerCase() === "hold" || fromWh.toLowerCase() === "hold items");
 
       if (!prod || !batch) { alert("Please select Product Name and Batch No!"); return; }
       if (fromWh === toWh) { alert("From and To Warehouse cannot be the same!"); return; }
@@ -7154,6 +7176,23 @@ async function savePurchaseModalData() {
             return;
           }
         }
+      } else if (isFromHold && toWh === "Packing Area") {
+        let holdRemarkInput = document.getElementById("t_hold_remark");
+        qaRemark = holdRemarkInput ? holdRemarkInput.value.trim() : "";
+        if (!qaRemark) {
+          alert("Transfer / Resolution Remark is mandatory when transferring from Hold Items to Packing Area (1st Floor)!");
+          return;
+        }
+
+        let holdReason = (batchElement.selectedIndex > 0)
+          ? (batchElement.options[batchElement.selectedIndex].getAttribute('data-reason') || "No reason specified")
+          : "No reason specified";
+
+        let isResolved = await customConfirm(
+          `⚠️ TRANSFER CONFIRMATION\n\nThis product was originally held for the following reason:\n"${holdReason}"\n\nHas this issue been resolved? Are you sure you want to transfer to Packing Area (1st Floor)?`,
+          "Transfer Confirmation"
+        );
+        if (!isResolved) return;
       }
 
       pendingTransferPayload = {
@@ -7167,9 +7206,10 @@ async function savePurchaseModalData() {
         qaRemark: qaRemark
       };
 
+      let remarkTitle = isFromHold ? "Transfer Remark" : "QA Remarks";
       let remarkHtml = qaRemark ? `
         <div style="grid-column: span 2; padding-top: 8px; border-top: 1px dashed #cbd5e1;">
-          <span style="color:var(--text-muted); font-size:0.78rem; text-transform:uppercase; font-weight:700;">QA Remarks</span>
+          <span style="color:var(--text-muted); font-size:0.78rem; text-transform:uppercase; font-weight:700;">${remarkTitle}</span>
           <div style="font-weight:700; color:#3730a3; margin-top:2px;">${escapeHtml(qaRemark)}</div>
         </div>` : "";
 
