@@ -4020,7 +4020,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
     // REMEMBER: UPDATE THIS URL TO YOUR DEPLOYED WEB APP URL
-    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbx-2fKLdusa5mdxCbDZINLHOzk-a8WI1zv_WDkcN8KSImV_Vkb87rIfuxZQA5HvLbeo/exec";
+    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbxgGA-8XFCD-JAc-nKMftdqrvLFPSJYrU_He9KVqxEv3iK95PzGBMusA7Lv71Uem8MD/exec";
 
 	// 1. GLOBAL CUSTOM CONFIRM POPUP (INDEPENDENT)
     window.customConfirm = function(rawMessage, customTitle = "Confirm Action") {
@@ -4781,10 +4781,23 @@ function formatShortDate(rawStr) {
       }
     }
 
-	async function showTodayBillsDetails(selectedDate) {
-      let currentWh = (sessionStorage.getItem("warehouse") || "").trim();
-      let isQaMode = (!currentWh || currentWh === "All View" || currentWh === "QA (Quality Assurance)");
-      let displayWh = isQaMode ? "QA (Ground Floor)" : getWhDisplayName(currentWh);
+	    async function showTodayBillsDetails(selectedDate, selectedWh) {
+      let userRole = (sessionStorage.getItem("role") || "").toLowerCase();
+      let loggedInWh = (sessionStorage.getItem("warehouse") || "").trim();
+      let canSwitchWh = (
+        userRole === "admin" ||
+        userRole === "master user" ||
+        userRole.includes("manager") ||
+        userRole.includes("view") ||
+        loggedInWh.toLowerCase() === "all view"
+      );
+
+      let activeWh = (canSwitchWh && selectedWh) ? String(selectedWh).trim() : loggedInWh;
+      if (activeWh.toLowerCase() === "hold") activeWh = "Hold Items";
+      if (!activeWh || activeWh === "All View") activeWh = "QA (Quality Assurance)";
+
+      let isQaMode = (activeWh === "QA (Quality Assurance)");
+      let displayWh = isQaMode ? "QA (Ground Floor)" : getWhDisplayName(activeWh);
 
       let now = new Date();
       let todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -4807,7 +4820,7 @@ function formatShortDate(rawStr) {
       `;
 
       try {
-        const response = await fetch(`${GOOGLE_SHEET_URL}?action=getTodayBillsDetails&warehouse=${encodeURIComponent(currentWh)}&date=${encodeURIComponent(activeDate)}`);
+        const response = await fetch(`${GOOGLE_SHEET_URL}?action=getTodayBillsDetails&warehouse=${encodeURIComponent(activeWh)}&date=${encodeURIComponent(activeDate)}`);
         const textData = await response.text(); 
         
         if (textData.includes("<!DOCTYPE") || textData.includes("<html")) {
@@ -4828,6 +4841,17 @@ function formatShortDate(rawStr) {
 
         let totalEntries = validList.length;
         let totalQtyVal = validList.reduce((sum, item) => sum + (parseInt(isQaMode ? (item.receivedQty !== undefined ? item.receivedQty : item.qty) : item.qty, 10) || 0), 0);
+
+        let whDropdownHtml = canSwitchWh ? `
+          <select id="todayBillsWhSelect" onchange="showTodayBillsDetails(document.getElementById('todayBillsDatePicker').value, this.value)" title="Select Warehouse" style="width:auto; height:38px; padding:6px 12px; font-size:0.84rem; font-weight:700; color:var(--primary); border:1px solid #bfdbfe; border-radius:8px; background:#ffffff; cursor:pointer;">
+            <option value="QA (Quality Assurance)" ${activeWh === "QA (Quality Assurance)" ? "selected" : ""}>QA (Ground Floor)</option>
+            <option value="Main Warehouse" ${activeWh === "Main Warehouse" ? "selected" : ""}>Main Warehouse (2nd Floor)</option>
+            <option value="Packing Area" ${activeWh === "Packing Area" ? "selected" : ""}>Packing Area (1st Floor)</option>
+            <option value="Near-Expiry" ${activeWh === "Near-Expiry" ? "selected" : ""}>Near-Expiry</option>
+            <option value="Damaged" ${activeWh === "Damaged" ? "selected" : ""}>Damaged</option>
+            <option value="Hold Items" ${activeWh === "Hold Items" ? "selected" : ""}>Hold Items</option>
+          </select>
+        ` : "";
 
         let theadCols = isQaMode
           ? `<th style="width: 4%;">Sr.</th><th>User</th><th>Supplier Name</th><th>Product Name</th><th>Mfg</th><th>Exp</th><th>MRP</th><th style="text-align: right;">Received Qty</th><th style="text-align: right;">Available Qty</th>`
@@ -4884,14 +4908,15 @@ function formatShortDate(rawStr) {
               <!-- BODY -->
               <div class="kpi-modal-body" id="stockDetailsContent">
                 
-                <!-- SINGLE-LINE TOOLBAR: SEARCH + DATE PICKER + STATS + EXPORT -->
+                <!-- SINGLE-LINE TOOLBAR: SEARCH + DATE + WAREHOUSE + STATS + EXPORT -->
                 <div class="kpi-toolbar">
-                  <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:260px; flex-wrap:wrap;">
-                    <div class="kpi-search-wrapper" style="max-width:300px;">
+                  <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:260px; flex-wrap:wrap;">
+                    <div class="kpi-search-wrapper" style="max-width:240px;">
                       <i class="fa-solid fa-magnifying-glass"></i>
-                      <input type="text" id="todayBillsSearchInput" placeholder="Search by Product, ${isQaMode ? 'Supplier' : 'Batch / Source'}, or User..." onkeyup="filterTodayBillsTable()">
+                      <input type="text" id="todayBillsSearchInput" placeholder="Search Product, ${isQaMode ? 'Supplier' : 'Batch'}, User..." onkeyup="filterTodayBillsTable()">
                     </div>
-                    <input type="date" id="todayBillsDatePicker" value="${activeDate}" max="${todayIso}" onchange="showTodayBillsDetails(this.value)" title="Select Date" style="width:auto; height:38px; padding:6px 12px; font-size:0.84rem; font-weight:700; color:var(--primary); border:1px solid #bfdbfe; border-radius:8px; background:#ffffff; cursor:pointer;">
+                    <input type="date" id="todayBillsDatePicker" value="${activeDate}" max="${todayIso}" onchange="showTodayBillsDetails(this.value, document.getElementById('todayBillsWhSelect')?.value)" title="Select Date" style="width:auto; height:38px; padding:6px 10px; font-size:0.84rem; font-weight:700; color:var(--primary); border:1px solid #bfdbfe; border-radius:8px; background:#ffffff; cursor:pointer;">
+                    ${whDropdownHtml}
                   </div>
 
                   <div class="kpi-toolbar-right">
