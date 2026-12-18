@@ -4020,7 +4020,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
     // REMEMBER: UPDATE THIS URL TO YOUR DEPLOYED WEB APP URL
-    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbyl3CTOXWOyfGWhLq8sUseKGOnArsV6cg2b_MI70glHHccK1hvkb2sl17rRDJ2t51N_/exec";
+    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbx-2fKLdusa5mdxCbDZINLHOzk-a8WI1zv_WDkcN8KSImV_Vkb87rIfuxZQA5HvLbeo/exec";
 
 	// 1. GLOBAL CUSTOM CONFIRM POPUP (INDEPENDENT)
     window.customConfirm = function(rawMessage, customTitle = "Confirm Action") {
@@ -4274,9 +4274,17 @@ setInterval(async () => {
       return userScansCache;
     }
 
-    function renderMetricsToUI(data) {
+        function renderMetricsToUI(data) {
       const billsElem = document.getElementById("todayBillsVal");
-      if (billsElem) billsElem.innerHTML = `${formatNumber(data.todayBills || 0)} <span class="unit-pcs">NOS</span>`;
+      if (billsElem) {
+        let wh = (sessionStorage.getItem("warehouse") || "").trim();
+        if (wh.toLowerCase() === "hold") wh = "Hold Items";
+        let todayCount = data.todayBills || 0;
+        if (data.todayBillsByWh && wh && wh !== "All View" && data.todayBillsByWh[wh] !== undefined) {
+          todayCount = data.todayBillsByWh[wh];
+        }
+        billsElem.innerHTML = `${formatNumber(todayCount)} <span class="unit-pcs">NOS</span>`;
+      }
 
       const qaElem = document.getElementById("qaStockVal");
       if (qaElem) qaElem.innerHTML = `${formatNumber(data.qa || 0)} <span class="unit-pcs">PCS</span>`;
@@ -4773,18 +4781,33 @@ function formatShortDate(rawStr) {
       }
     }
 
-	async function showTodayBillsDetails() {
+	async function showTodayBillsDetails(selectedDate) {
+      let currentWh = (sessionStorage.getItem("warehouse") || "").trim();
+      let isQaMode = (!currentWh || currentWh === "All View" || currentWh === "QA (Quality Assurance)");
+      let displayWh = isQaMode ? "QA (Ground Floor)" : getWhDisplayName(currentWh);
+
+      let now = new Date();
+      let todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      let activeDate = (selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) ? selectedDate : todayIso;
+      let isTodaySelected = (activeDate === todayIso);
+      let dp = activeDate.split("-");
+      let displayDate = `${dp[2]}-${dp[1]}-${dp[0]}`;
+
+      let modalHeading = isQaMode
+        ? (isTodaySelected ? "Today's Received Bills" : `Received Bills (${displayDate})`)
+        : (isTodaySelected ? "Today's Received Entries" : `Received Entries (${displayDate})`);
+
       document.getElementById("modal-container").innerHTML = `
         <div class="modal-overlay">
           <div class="modal-box" style="max-width: 420px; text-align: center;">
             <button onclick="closeModalAndResume()" class="modal-close-btn" title="Close"><i class="fa-solid fa-xmark"></i></button>
-            <h3 style="color:var(--primary); text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Loading Today's Bills...</h3>
+            <h3 style="color:var(--primary); text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Loading ${modalHeading}...</h3>
           </div>
         </div>
       `;
 
       try {
-        const response = await fetch(`${GOOGLE_SHEET_URL}?action=getTodayBillsDetails`);
+        const response = await fetch(`${GOOGLE_SHEET_URL}?action=getTodayBillsDetails&warehouse=${encodeURIComponent(currentWh)}&date=${encodeURIComponent(activeDate)}`);
         const textData = await response.text(); 
         
         if (textData.includes("<!DOCTYPE") || textData.includes("<html")) {
@@ -4792,26 +4815,29 @@ function formatShortDate(rawStr) {
         }
 
         let list = JSON.parse(textData);
-        
-        if (list && list.status === "error") {
-          throw new Error("Backend Error: " + list.message);
-        }
+        if (list && list.status === "error") throw new Error("Backend Error: " + list.message);
 
         let validList = (Array.isArray(list) ? list : []).filter(item => {
+          if (!isQaMode) return true;
           let rQty = parseInt(item.receivedQty !== undefined ? item.receivedQty : item.qty, 10);
           return rQty > 0;
         });
 
         window.currentTodayBillsData = validList;
+        window.currentTodayBillsMode = { isQaMode, displayWh, activeDate };
 
         let totalEntries = validList.length;
-        let totalRecQty = validList.reduce((sum, item) => sum + (parseInt(item.receivedQty !== undefined ? item.receivedQty : item.qty, 10) || 0), 0);
+        let totalQtyVal = validList.reduce((sum, item) => sum + (parseInt(isQaMode ? (item.receivedQty !== undefined ? item.receivedQty : item.qty) : item.qty, 10) || 0), 0);
+
+        let theadCols = isQaMode
+          ? `<th style="width: 4%;">Sr.</th><th>User</th><th>Supplier Name</th><th>Product Name</th><th>Mfg</th><th>Exp</th><th>MRP</th><th style="text-align: right;">Received Qty</th><th style="text-align: right;">Available Qty</th>`
+          : `<th style="width: 4%;">Sr.</th><th>User</th><th>From Warehouse / Source</th><th>Product Name</th><th>Batch No</th><th>Mfg</th><th>Exp</th><th>MRP</th><th style="text-align: right;">Available Qty</th>`;
 
         let tbody = "";
         if (validList.length === 0) {
-          tbody = `<tr><td colspan="9" style="text-align:center; padding: 30px 20px; color:var(--text-muted); font-weight: 600;"><i class="fa-solid fa-file-circle-xmark"></i> No purchase bills received today.</td></tr>`;
+          tbody = `<tr><td colspan="9" style="text-align:center; padding: 30px 20px; color:var(--text-muted); font-weight: 600;"><i class="fa-solid fa-file-circle-xmark"></i> No ${isQaMode ? "purchase bills" : "entries"} received on ${displayDate} in ${escapeHtml(displayWh)}.</td></tr>`;
         } else {
-          tbody = validList.map((item, idx) => `
+          tbody = validList.map((item, idx) => isQaMode ? `
             <tr>
               <td style="color:var(--text-muted); font-weight:600; width: 4%;">${idx + 1}</td>
               <td><b>${escapeHtml(item.user)}</b></td>
@@ -4821,6 +4847,18 @@ function formatShortDate(rawStr) {
               <td>${escapeHtml(formatShortDate(item.exp) || "-")}</td>
               <td>${escapeHtml(item.mrp ? "₹" + item.mrp : "-")}</td>
               <td style="text-align: right;"><span class="kpi-qty-badge emerald">${formatNumber(item.receivedQty !== undefined ? item.receivedQty : item.qty)}</span></td>
+              <td style="text-align: right;"><span class="kpi-qty-badge">${formatNumber(item.qty)}</span></td>
+            </tr>
+          ` : `
+            <tr>
+              <td style="color:var(--text-muted); font-weight:600; width: 4%;">${idx + 1}</td>
+              <td><b>${escapeHtml(item.user)}</b></td>
+              <td style="color:#334155; font-weight:500;">${escapeHtml(getWhDisplayName(item.supplier))}</td>
+              <td><b>${escapeHtml(item.product)}</b></td>
+              <td><span class="stock-batch-badge">${escapeHtml(item.batch || "-")}</span></td>
+              <td>${escapeHtml(formatShortDate(item.mfg) || "-")}</td>
+              <td>${escapeHtml(formatShortDate(item.exp) || "-")}</td>
+              <td>${escapeHtml(item.mrp ? "₹" + item.mrp : "-")}</td>
               <td style="text-align: right;"><span class="kpi-qty-badge">${formatNumber(item.qty)}</span></td>
             </tr>
           `).join("");
@@ -4834,10 +4872,10 @@ function formatShortDate(rawStr) {
               <div class="kpi-modal-header">
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                   <h3 style="color:var(--primary); font-size: 1.2rem; display:flex; align-items:center; gap:8px; margin:0;">
-                    <i class="fa-solid fa-file-invoice"></i> Today's Received Bills
+                    <i class="fa-solid fa-file-invoice"></i> ${modalHeading}
                   </h3>
                   <span style="font-size: 0.75rem; background: var(--primary-light); color: var(--primary); padding: 3px 10px; border-radius: 50px; font-weight: 700; border: 1px solid #bfdbfe;">
-                    Live Inward Log (QA)
+                    Live Inward Log (${escapeHtml(displayWh)})
                   </span>
                 </div>
                 <button onclick="closeModalAndResume()" class="modal-close-btn" style="position:static;" title="Close"><i class="fa-solid fa-xmark"></i></button>
@@ -4846,11 +4884,14 @@ function formatShortDate(rawStr) {
               <!-- BODY -->
               <div class="kpi-modal-body" id="stockDetailsContent">
                 
-                <!-- SINGLE-LINE TOOLBAR -->
+                <!-- SINGLE-LINE TOOLBAR: SEARCH + DATE PICKER + STATS + EXPORT -->
                 <div class="kpi-toolbar">
-                  <div class="kpi-search-wrapper">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="todayBillsSearchInput" placeholder="Search by Product, Supplier, or User..." onkeyup="filterTodayBillsTable()">
+                  <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:260px; flex-wrap:wrap;">
+                    <div class="kpi-search-wrapper" style="max-width:300px;">
+                      <i class="fa-solid fa-magnifying-glass"></i>
+                      <input type="text" id="todayBillsSearchInput" placeholder="Search by Product, ${isQaMode ? 'Supplier' : 'Batch / Source'}, or User..." onkeyup="filterTodayBillsTable()">
+                    </div>
+                    <input type="date" id="todayBillsDatePicker" value="${activeDate}" max="${todayIso}" onchange="showTodayBillsDetails(this.value)" title="Select Date" style="width:auto; height:38px; padding:6px 12px; font-size:0.84rem; font-weight:700; color:var(--primary); border:1px solid #bfdbfe; border-radius:8px; background:#ffffff; cursor:pointer;">
                   </div>
 
                   <div class="kpi-toolbar-right">
@@ -4858,7 +4899,7 @@ function formatShortDate(rawStr) {
                       <i class="fa-solid fa-file-lines"></i> Entries: <span>${formatNumber(totalEntries)}</span>
                     </div>
                     <div class="kpi-stat-pill emerald">
-                      <i class="fa-solid fa-boxes-packing"></i> Received Qty: <span>${formatNumber(totalRecQty)} pcs</span>
+                      <i class="fa-solid fa-boxes-packing"></i> ${isQaMode ? "Received Qty" : "Total Qty"}: <span>${formatNumber(totalQtyVal)} pcs</span>
                     </div>
                     <button onclick="exportTodayBillsExcel()" class="btn-emerald" style="width: auto; padding: 8px 16px; height: 38px; font-size: 0.84rem;">
                       <i class="fa-solid fa-file-excel"></i> Export Excel
@@ -4870,17 +4911,7 @@ function formatShortDate(rawStr) {
                 <div class="kpi-table-container">
                   <table class="kpi-table" id="todayBillsTable" style="min-width: 880px;">
                     <thead>
-                      <tr>
-                        <th style="width: 4%;">Sr.</th>
-                        <th>User</th>
-                        <th>Supplier Name</th>
-                        <th>Product Name</th>
-                        <th>Mfg</th>
-                        <th>Exp</th>
-                        <th>MRP</th>
-                        <th style="text-align: right;">Received Qty</th>
-                        <th style="text-align: right;">Available Qty</th>
-                      </tr>
+                      <tr>${theadCols}</tr>
                     </thead>
                     <tbody>
                       ${tbody}
@@ -4893,7 +4924,7 @@ function formatShortDate(rawStr) {
               <!-- FIXED FOOTER -->
               <div class="kpi-modal-footer">
                 <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">
-                  <i class="fa-solid fa-circle-info" style="color:var(--primary);"></i> Listed in chronological entry order as inwarded today.
+                  <i class="fa-solid fa-circle-info" style="color:var(--primary);"></i> Listed in chronological entry order as inwarded on ${displayDate} in ${escapeHtml(displayWh)}.
                 </span>
                 <button onclick="closeModalAndResume()" class="btn-secondary" style="width: auto; padding: 9px 24px; font-size: 0.85rem;">Close</button>
               </div>
@@ -4902,7 +4933,7 @@ function formatShortDate(rawStr) {
           </div>
         `;
       } catch (e) {
-        alert("Error loading Today's Bills: " + e.message);
+        alert("Error loading entries: " + e.message);
         closeModalAndResume();
       }
     }
@@ -4918,24 +4949,37 @@ function formatShortDate(rawStr) {
 
     function exportTodayBillsExcel() {
       if (!window.currentTodayBillsData || window.currentTodayBillsData.length === 0) {
-        alert("No bills received today to export.");
+        alert("No entries available to export for the selected date.");
         return;
       }
-      let exportData = window.currentTodayBillsData.map((item, idx) => ({
+      let mode = window.currentTodayBillsMode || { isQaMode: true, displayWh: "QA", activeDate: new Date().toISOString().slice(0,10) };
+      let exportData = window.currentTodayBillsData.map((item, idx) => mode.isQaMode ? ({
         "Sr.No": idx + 1,
         "User": item.user || "N/A",
         "Supplier Name": item.supplier || "N/A",
         "Product Name": item.product || "N/A",
+        "Batch No": item.batch || "N/A",
         "Mfg Date": formatShortDate(item.mfg) || "N/A",
         "Exp Date": formatShortDate(item.exp) || "N/A",
         "MRP": item.mrp || "N/A",
         "Received Qty": parseInt(item.receivedQty !== undefined ? item.receivedQty : item.qty, 10) || 0,
         "Available Qty": parseInt(item.qty, 10) || 0
+      }) : ({
+        "Sr.No": idx + 1,
+        "User": item.user || "N/A",
+        "From Warehouse / Source": getWhDisplayName(item.supplier) || "N/A",
+        "Product Name": item.product || "N/A",
+        "Batch No": item.batch || "N/A",
+        "Mfg Date": formatShortDate(item.mfg) || "N/A",
+        "Exp Date": formatShortDate(item.exp) || "N/A",
+        "MRP": item.mrp || "N/A",
+        "Available Qty": parseInt(item.qty, 10) || 0
       }));
+      let safeName = mode.displayWh.replace(/[^a-zA-Z0-9]/g, '_');
       let ws = XLSX.utils.json_to_sheet(exportData);
       let wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Today Bills");
-      XLSX.writeFile(wb, `Today_Received_Bills_${new Date().toISOString().slice(0,10)}.xlsx`);
+      XLSX.utils.book_append_sheet(wb, ws, "Received Data");
+      XLSX.writeFile(wb, `Received_${safeName}_${mode.activeDate}.xlsx`);
     }
 
     function openStockDetailsModal(title, contentHtml) {
@@ -5464,8 +5508,8 @@ function getSupplierMasterOptionsHtml() {
             </div>
           </div>
 
-          <div class="metrics-grid">
-            ${buildKpiCard("BILLS RECEIVED TODAY", "todayBillsVal", "", qaActive, "showTodayBillsDetails()")}
+           <div class="metrics-grid">
+            ${buildKpiCard((lowerWh === "qa (quality assurance)" || lowerWh === "all view" || !lowerWh) ? "BILLS RECEIVED TODAY" : "ENTRIES RECEIVED TODAY", "todayBillsVal", "", true, "showTodayBillsDetails()")}
             ${buildKpiCard("QA (GROUND FLOOR)", "qaStockVal", "", qaActive, "showWarehouseStockDetails()")}
 	    ${buildKpiCard("MAIN WAREHOUSE (2ND FLOOR)", "mainWarehouseStockVal", "main-wh-card", mainActive, "showMainWarehouseStockDetails()")}
 	    ${buildKpiCard("PACKING AREA (1ST FLOOR)", "packingStockVal", "warning-card", packActive, "showPackingStockDetails()")}
@@ -12740,6 +12784,7 @@ function downloadStockExcel(type) {
            "SCAN TIME": formattedDate
          };
       });
+
       try {
         let ws = XLSX.utils.json_to_sheet(exportData);
         let wb = XLSX.utils.book_new();
@@ -12751,6 +12796,7 @@ function downloadStockExcel(type) {
         if (btn) btn.innerHTML = "<i class='fa-solid fa-file-excel'></i> Export Excel";
       }
     }
+
 	function getWhDisplayName(wh) {
   if (!wh) return "";
   let w = String(wh).trim();
@@ -12760,9 +12806,12 @@ function downloadStockExcel(type) {
   if (w.toLowerCase() === "hold" || w.toLowerCase() === "hold items") return "Hold Items";
   return w;
 }
+
 function toggleSopLanguage() {
       showUserManual(window.sopCurrentLang === "hi" ? "en" : "hi");
     }
+
   </script>
+
 </body>
 </html>
