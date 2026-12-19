@@ -4853,13 +4853,13 @@ function formatShortDate(rawStr) {
           </select>
         ` : "";
 
-               let theadCols = isQaMode
-          ? `<th style="width: 4%;">Sr.</th><th>User</th><th>Supplier Name</th><th>Product Name</th><th>Mfg</th><th>Exp</th><th>MRP</th><th style="text-align: right;">Received Qty</th><th style="text-align: right;">Available Qty</th>`
+                       let theadCols = isQaMode
+          ? `<th style="width: 4%;">Sr.</th><th>User</th><th>Supplier Name</th><th>Product Name</th><th>Mfg</th><th>Exp</th><th>MRP</th><th style="text-align: right;">Received Qty</th>`
           : `<th style="width: 4%;">Sr.</th><th>User</th><th>From Warehouse / Source</th><th>Product Name</th><th>Batch No</th><th>Mfg</th><th>Exp</th><th>MRP</th><th style="text-align: right;">Received Qty</th>`;
 
         let tbody = "";
         if (validList.length === 0) {
-          tbody = `<tr><td colspan="9" style="text-align:center; padding: 30px 20px; color:var(--text-muted); font-weight: 600;"><i class="fa-solid fa-file-circle-xmark"></i> No ${isQaMode ? "purchase bills" : "entries"} received on ${displayDate} in ${escapeHtml(displayWh)}.</td></tr>`;
+          tbody = `<tr><td colspan="${isQaMode ? 8 : 9}" style="text-align:center; padding: 30px 20px; color:var(--text-muted); font-weight: 600;"><i class="fa-solid fa-file-circle-xmark"></i> No ${isQaMode ? "purchase bills" : "entries"} received on ${displayDate} in ${escapeHtml(displayWh)}.</td></tr>`;
         } else {
           tbody = validList.map((item, idx) => isQaMode ? `
             <tr>
@@ -4871,10 +4871,8 @@ function formatShortDate(rawStr) {
               <td>${escapeHtml(formatShortDate(item.exp) || "-")}</td>
               <td>${escapeHtml(item.mrp ? "₹" + item.mrp : "-")}</td>
               <td style="text-align: right;"><span class="kpi-qty-badge emerald">${formatNumber(item.receivedQty !== undefined ? item.receivedQty : item.qty)}</span></td>
-              <td style="text-align: right;"><span class="kpi-qty-badge">${formatNumber(item.qty)}</span></td>
             </tr>
           ` : `
-            <tr>
               <td style="color:var(--text-muted); font-weight:600; width: 4%;">${idx + 1}</td>
               <td><b>${escapeHtml(item.user)}</b></td>
               <td style="color:#334155; font-weight:500;">${escapeHtml(getWhDisplayName(item.supplier))}</td>
@@ -4987,9 +4985,9 @@ function formatShortDate(rawStr) {
         "Mfg Date": formatShortDate(item.mfg) || "N/A",
         "Exp Date": formatShortDate(item.exp) || "N/A",
         "MRP": item.mrp || "N/A",
-        "Received Qty": parseInt(item.receivedQty !== undefined ? item.receivedQty : item.qty, 10) || 0,
-        "Available Qty": parseInt(item.qty, 10) || 0
-     }) : ({
+        "Received Qty": parseInt(item.receivedQty !== undefined ? item.receivedQty : item.qty, 10) || 0
+      }) : ({
+
         "Sr.No": idx + 1,
         "User": item.user || "N/A",
         "From Warehouse / Source": getWhDisplayName(item.supplier) || "N/A",
