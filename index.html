@@ -4873,6 +4873,7 @@ function formatShortDate(rawStr) {
               <td style="text-align: right;"><span class="kpi-qty-badge emerald">${formatNumber(item.receivedQty !== undefined ? item.receivedQty : item.qty)}</span></td>
             </tr>
           ` : `
+            <tr>
               <td style="color:var(--text-muted); font-weight:600; width: 4%;">${idx + 1}</td>
               <td><b>${escapeHtml(item.user)}</b></td>
               <td style="color:#334155; font-weight:500;">${escapeHtml(getWhDisplayName(item.supplier))}</td>
