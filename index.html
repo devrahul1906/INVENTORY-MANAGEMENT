@@ -4020,7 +4020,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
     // REMEMBER: UPDATE THIS URL TO YOUR DEPLOYED WEB APP URL
-    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbxgGA-8XFCD-JAc-nKMftdqrvLFPSJYrU_He9KVqxEv3iK95PzGBMusA7Lv71Uem8MD/exec";
+    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbzhFYYRvGcym-fo-BNEHGhhCo67thXwnHQE4ocdgPCXaPyXfeORuehXYEPcikK1fYfv/exec";
 
 	// 1. GLOBAL CUSTOM CONFIRM POPUP (INDEPENDENT)
     window.customConfirm = function(rawMessage, customTitle = "Confirm Action") {
@@ -4839,8 +4839,8 @@ function formatShortDate(rawStr) {
         window.currentTodayBillsData = validList;
         window.currentTodayBillsMode = { isQaMode, displayWh, activeDate };
 
-        let totalEntries = validList.length;
-        let totalQtyVal = validList.reduce((sum, item) => sum + (parseInt(isQaMode ? (item.receivedQty !== undefined ? item.receivedQty : item.qty) : item.qty, 10) || 0), 0);
+               let totalEntries = validList.length;
+        let totalQtyVal = validList.reduce((sum, item) => sum + (parseInt(item.receivedQty !== undefined ? item.receivedQty : item.qty, 10) || 0), 0);
 
         let whDropdownHtml = canSwitchWh ? `
           <select id="todayBillsWhSelect" onchange="showTodayBillsDetails(document.getElementById('todayBillsDatePicker').value, this.value)" title="Select Warehouse" style="width:auto; height:38px; padding:6px 12px; font-size:0.84rem; font-weight:700; color:var(--primary); border:1px solid #bfdbfe; border-radius:8px; background:#ffffff; cursor:pointer;">
@@ -4855,11 +4855,11 @@ function formatShortDate(rawStr) {
 
         let theadCols = isQaMode
           ? `<th style="width: 4%;">Sr.</th><th>User</th><th>Supplier Name</th><th>Product Name</th><th>Mfg</th><th>Exp</th><th>MRP</th><th style="text-align: right;">Received Qty</th><th style="text-align: right;">Available Qty</th>`
-          : `<th style="width: 4%;">Sr.</th><th>User</th><th>From Warehouse / Source</th><th>Product Name</th><th>Batch No</th><th>Mfg</th><th>Exp</th><th>MRP</th><th style="text-align: right;">Available Qty</th>`;
+          : `<th style="width: 4%;">Sr.</th><th>User</th><th>From Warehouse / Source</th><th>Product Name</th><th>Batch No</th><th>Mfg</th><th>Exp</th><th>MRP</th><th style="text-align: right;">Received Qty</th><th style="text-align: right;">Available Qty</th>`;
 
         let tbody = "";
         if (validList.length === 0) {
-          tbody = `<tr><td colspan="9" style="text-align:center; padding: 30px 20px; color:var(--text-muted); font-weight: 600;"><i class="fa-solid fa-file-circle-xmark"></i> No ${isQaMode ? "purchase bills" : "entries"} received on ${displayDate} in ${escapeHtml(displayWh)}.</td></tr>`;
+          tbody = `<tr><td colspan="${isQaMode ? 9 : 10}" style="text-align:center; padding: 30px 20px; color:var(--text-muted); font-weight: 600;"><i class="fa-solid fa-file-circle-xmark"></i> No ${isQaMode ? "purchase bills" : "entries"} received on ${displayDate} in ${escapeHtml(displayWh)}.</td></tr>`;
         } else {
           tbody = validList.map((item, idx) => isQaMode ? `
             <tr>
@@ -4883,6 +4883,7 @@ function formatShortDate(rawStr) {
               <td>${escapeHtml(formatShortDate(item.mfg) || "-")}</td>
               <td>${escapeHtml(formatShortDate(item.exp) || "-")}</td>
               <td>${escapeHtml(item.mrp ? "₹" + item.mrp : "-")}</td>
+              <td style="text-align: right;"><span class="kpi-qty-badge emerald">${formatNumber(item.receivedQty !== undefined ? item.receivedQty : item.qty)}</span></td>
               <td style="text-align: right;"><span class="kpi-qty-badge">${formatNumber(item.qty)}</span></td>
             </tr>
           `).join("");
@@ -4924,7 +4925,7 @@ function formatShortDate(rawStr) {
                       <i class="fa-solid fa-file-lines"></i> Entries: <span>${formatNumber(totalEntries)}</span>
                     </div>
                     <div class="kpi-stat-pill emerald">
-                      <i class="fa-solid fa-boxes-packing"></i> ${isQaMode ? "Received Qty" : "Total Qty"}: <span>${formatNumber(totalQtyVal)} pcs</span>
+                      <i class="fa-solid fa-boxes-packing"></i> Received Qty: <span>${formatNumber(totalQtyVal)} pcs</span>
                     </div>
                     <button onclick="exportTodayBillsExcel()" class="btn-emerald" style="width: auto; padding: 8px 16px; height: 38px; font-size: 0.84rem;">
                       <i class="fa-solid fa-file-excel"></i> Export Excel
@@ -4989,7 +4990,7 @@ function formatShortDate(rawStr) {
         "MRP": item.mrp || "N/A",
         "Received Qty": parseInt(item.receivedQty !== undefined ? item.receivedQty : item.qty, 10) || 0,
         "Available Qty": parseInt(item.qty, 10) || 0
-      }) : ({
+            }) : ({
         "Sr.No": idx + 1,
         "User": item.user || "N/A",
         "From Warehouse / Source": getWhDisplayName(item.supplier) || "N/A",
@@ -4998,8 +4999,10 @@ function formatShortDate(rawStr) {
         "Mfg Date": formatShortDate(item.mfg) || "N/A",
         "Exp Date": formatShortDate(item.exp) || "N/A",
         "MRP": item.mrp || "N/A",
+        "Received Qty": parseInt(item.receivedQty !== undefined ? item.receivedQty : item.qty, 10) || 0,
         "Available Qty": parseInt(item.qty, 10) || 0
       }));
+
       let safeName = mode.displayWh.replace(/[^a-zA-Z0-9]/g, '_');
       let ws = XLSX.utils.json_to_sheet(exportData);
       let wb = XLSX.utils.book_new();
